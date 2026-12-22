@@ -9,9 +9,17 @@
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit",
     "test": "node ./node_modules/vitest/vitest.mjs run",
-    "test:watch": "node ./node_modules/vitest/vitest.mjs"
+    "test:watch": "node ./node_modules/vitest/vitest.mjs",
+    "db:generate": "node ./node_modules/drizzle-kit/bin.cjs generate",
+    "db:push": "node ./node_modules/drizzle-kit/bin.cjs push",
+    "db:migrate": "node ./node_modules/drizzle-kit/bin.cjs migrate",
+    "seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "bcryptjs": "3.0.3",
+    "drizzle-orm": "0.45.4",
+    "jose": "6.3.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -22,9 +30,12 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "dotenv": "18.0.10",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }
