@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
+import { getUserProfile } from "@/lib/auth/service";
+import { getSessionUserId } from "@/lib/auth/session";
+
+export const dynamic = "force-dynamic";
 
 const GUARDRAILS = [
   {
@@ -23,39 +28,25 @@ const GUARDRAILS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let profile = null;
+  try {
+    const userId = await getSessionUserId();
+    if (userId) {
+      profile = await getUserProfile(userId);
+    }
+  } catch {
+    // Allow landing page to render even before DB/env are configured
+    profile = null;
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-[#efe5dc] bg-white/90 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#ea580c] text-white font-bold text-lg shadow-sm">
-              T
-            </span>
-            <div>
-              <p className="font-bold text-base leading-none tracking-tight">
-                Twiggy Genie
-              </p>
-              <p className="text-xs text-[#6b5e54] mt-0.5">
-                Powered by SafePlate MCP
-              </p>
-            </div>
-          </div>
-
-          <nav className="flex items-center gap-2 sm:gap-3 text-sm font-medium">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 text-xs">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              API Online
-            </span>
-            <Link
-              href="/api/health"
-              className="rounded-lg border border-[#efe5dc] bg-white px-3 py-1.5 text-[#1f1a17] hover:bg-orange-50 transition"
-            >
-              Health Check
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <Navbar
+        userEmail={profile ? profile.email : undefined}
+        diet={profile?.diet}
+        city={profile?.city}
+      />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <section className="max-w-3xl">
@@ -78,6 +69,32 @@ export default function HomePage() {
             your allergens, diet, budget, and explicit confirmation strictly in
             backend code.
           </p>
+
+          <div className="mt-7 flex flex-wrap gap-3">
+            {profile ? (
+              <Link
+                href="/profile"
+                className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c2410c] transition"
+              >
+                Open Safety Profile & MCP Token →
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c2410c] transition"
+                >
+                  Try Demo Login →
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-xl border border-[#e5d8cc] bg-white px-5 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-orange-50 transition"
+                >
+                  Create Account
+                </Link>
+              </>
+            )}
+          </div>
 
           <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium">
             <span className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1">
