@@ -97,7 +97,11 @@ const ALLERGEN_SYNONYMS: Record<string, string[]> = {
 export function normalizeAllergens(raw: readonly string[]): string[] {
   const out = new Set<string>();
   for (const entry of raw) {
-    const cleaned = entry.trim().toLowerCase().replace(/\s+/g, " ");
+    const cleaned = entry
+      .trim()
+      .toLowerCase()
+      .replace(/[-_]+/g, " ")
+      .replace(/\s+/g, " ");
     if (!cleaned) continue;
     const mapped = ALLERGEN_SYNONYMS[cleaned];
     if (mapped) {
