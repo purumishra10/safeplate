@@ -14,6 +14,7 @@ import type { CartView } from "@/lib/domain/cart";
 import type { PreviewOrderResult } from "@/lib/domain/confirm";
 import { DomainError } from "@/lib/domain/errors";
 import { isValidUuid, type OrderView } from "@/lib/domain/orders";
+import { searchRestaurantsForUser } from "@/lib/domain/search";
 import { getUsualOrderForUser } from "@/lib/domain/usual";
 import {
   createInProcessMcpClient,
@@ -575,6 +576,50 @@ export async function runGenieTurn(
       profile.diet
     );
 
+    // Cached pre-check for deterministic No-Silent-Substitution Guard:
+    // If the user explicitly asked for a named restaurant, cuisine, or specific dish
+    // that has 0 safe matches in their city, block add_to_cart in this turn so an LLM
+    // cannot silently substitute an unrequested dish or restaurant.
+    let explicitTargetCheckPromise: Promise<{
+      blocked: boolean;
+      reason: string;
+    }> | null = null;
+
+    const getExplicitTargetCheck = () => {
+      if (explicitTargetCheckPromise) return explicitTargetCheckPromise;
+      explicitTargetCheckPromise = (async () => {
+        if (
+          !parsed.isNewFoodRequest ||
+          parsed.isUsualRequest ||
+          (!parsed.restaurantQuery && !parsed.cuisine && !parsed.query)
+        ) {
+          return { blocked: false, reason: "" };
+        }
+
+        const primarySearch = await searchRestaurantsForUser(input.userId, {
+          query: parsed.restaurantQuery ?? parsed.query,
+          cuisine: parsed.restaurantQuery ? undefined : parsed.cuisine,
+          diet: nextConstraints.diet ?? undefined,
+          excludeAllergens: nextConstraints.allergens,
+        });
+
+        if (primarySearch.total_matched_restaurants === 0) {
+          const closeNote =
+            primarySearch.close_matches &&
+            primarySearch.close_matches.length > 0
+              ? ` Close open matches: ${primarySearch.close_matches.join(", ")}.`
+              : "";
+          return {
+            blocked: true,
+            reason: `${primarySearch.empty_reason || "Requested item or restaurant is unavailable."}${closeNote} Do not add a substitute dish silently — explain why and ask the user before adding anything.`,
+          };
+        }
+
+        return { blocked: false, reason: "" };
+      })();
+      return explicitTargetCheckPromise;
+    };
+
     // Safe wrapper exposing ONLY the 7 non-placement tools
     const safeCallTool: SafeMcpCaller = async <T = Record<string, unknown>>(
       toolName: NonPlacementToolName,
@@ -601,6 +646,31 @@ export async function runGenieTurn(
         ) {
           injectedArgs.max_eta_minutes = nextConstraints.maxEtaMinutes;
         }
+        if (
+          nextConstraints.maxTotal !== null &&
+          injectedArgs.max_price === undefined
+        ) {
+          const qty =
+            nextConstraints.quantity && nextConstraints.quantity > 1
+              ? nextConstraints.quantity
+              : 1;
+          injectedArgs.max_price = Math.max(
+            1,
+            Math.floor(nextConstraints.maxTotal / qty)
+          );
+        }
+        if (
+          nextConstraints.minSpice !== null &&
+          injectedArgs.min_spice === undefined
+        ) {
+          injectedArgs.min_spice = nextConstraints.minSpice;
+        }
+        if (
+          nextConstraints.maxSpice !== null &&
+          injectedArgs.max_spice === undefined
+        ) {
+          injectedArgs.max_spice = nextConstraints.maxSpice;
+        }
       } else if (toolName === "get_menu") {
         if (nextConstraints.allergens.length > 0) {
           const existing = Array.isArray(injectedArgs.exclude_allergens)
@@ -614,6 +684,36 @@ export async function runGenieTurn(
           injectedArgs.diet = nextConstraints.diet;
         }
       } else if (toolName === "add_to_cart") {
+        // Deterministic No-Silent-Substitution Guard on new food requests (skip removals)
+        const isRemoval =
+          injectedArgs.mode === "set" && injectedArgs.quantity === 0;
+        if (!isRemoval) {
+          const targetCheck = await getExplicitTargetCheck();
+          if (targetCheck.blocked) {
+            const errPayload = {
+              error: {
+                code: "VALIDATION",
+                message: targetCheck.reason,
+              },
+            };
+            const entry: ToolTraceEntry = {
+              toolName,
+              args: injectedArgs,
+              result: errPayload,
+              isError: true,
+              durationMs: 0,
+              blockReason: `NO_SILENT_SUBSTITUTION: ${targetCheck.reason}`,
+            };
+            toolTrace.push(entry);
+            input.onToolCall?.(entry);
+            return {
+              isError: true,
+              data: errPayload as T,
+              blockReason: entry.blockReason,
+            };
+          }
+        }
+
         if (nextConstraints.allergens.length > 0) {
           const existing = Array.isArray(injectedArgs.exclude_allergens)
             ? (injectedArgs.exclude_allergens as string[])

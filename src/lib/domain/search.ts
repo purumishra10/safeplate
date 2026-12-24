@@ -211,6 +211,116 @@ function matchesAllTokens(haystackTokens: Set<string>, haystackPhrase: string, q
   );
 }
 
+const QUERY_MODIFIER_WORDS = new Set([
+  "spicy",
+  "mild",
+  "milder",
+  "light",
+  "veg",
+  "vegetarian",
+  "nonveg",
+  "jain",
+  "eggetarian",
+  "lunch",
+  "dinner",
+  "breakfast",
+  "snack",
+  "food",
+  "meal",
+  "dish",
+  "something",
+  "please",
+  "pls",
+  "gluten",
+  "free",
+  "without",
+  "no",
+  "dairy",
+  "peanut",
+  "nut",
+  "soy",
+  "egg",
+  "shellfish",
+  "allergy",
+  "allergic",
+  "want",
+  "get",
+  "me",
+  "a",
+  "an",
+  "the",
+  "for",
+  "to",
+  "eat",
+  "under",
+  "below",
+]);
+
+function extractQuerySemantics(
+  rawQuery: string,
+  filters: SearchFilters
+): {
+  tokens: string[];
+  diet?: Diet;
+  vegOnly?: boolean;
+  minSpice?: number;
+  maxSpice?: number;
+} {
+  const allTokens = rawQuery ? tokenize(rawQuery) : [];
+  if (allTokens.length === 0) {
+    return {
+      tokens: [],
+      diet: filters.diet,
+      vegOnly: filters.vegOnly,
+      minSpice: filters.minSpice,
+      maxSpice: filters.maxSpice,
+    };
+  }
+
+  // Only strip modifier words when the entire query is modifier/meal words.
+  // Keep explicit allergen dish names intact when combined with dish tokens (e.g. "egg fried rice", "peanut chikki").
+  const nonModifierTokens = allTokens.filter(
+    (t) => !QUERY_MODIFIER_WORDS.has(t)
+  );
+
+  let diet = filters.diet;
+  let vegOnly = filters.vegOnly;
+  let minSpice = filters.minSpice;
+  let maxSpice = filters.maxSpice;
+
+  const tokenSet = new Set(allTokens);
+  if (!diet && tokenSet.has("jain")) diet = "jain";
+  if (!vegOnly && (tokenSet.has("veg") || tokenSet.has("vegetarian"))) {
+    vegOnly = true;
+  }
+  if (minSpice === undefined && tokenSet.has("spicy")) {
+    minSpice = 4;
+  }
+  if (
+    maxSpice === undefined &&
+    (tokenSet.has("light") || tokenSet.has("mild") || tokenSet.has("milder"))
+  ) {
+    maxSpice = 2;
+  }
+
+  const DISH_INGREDIENT_TOKENS = new Set(["egg", "peanut", "dairy", "soy"]);
+  const finalTokens =
+    nonModifierTokens.length > 0
+      ? allTokens.filter(
+          (t) =>
+            !QUERY_MODIFIER_WORDS.has(t) || DISH_INGREDIENT_TOKENS.has(t)
+        )
+      : [];
+
+  return {
+    tokens: finalTokens,
+    diet,
+    vegOnly,
+    minSpice,
+    maxSpice,
+  };
+}
+
 export function filterAndRankRestaurants(
   rawRestaurants: readonly GuardRestaurant[],
   rawDishes: readonly GuardDish[],
@@ -218,9 +328,14 @@ export function filterAndRankRestaurants(
   filters: SearchFilters = {},
   options?: GuardOptions
 ): SearchResult {
+  const queryTrimmed = filters.query?.trim() ?? "";
+  const querySemantics = extractQuerySemantics(queryTrimmed, filters);
+  const effectiveMinSpice = querySemantics.minSpice;
+  const effectiveMaxSpice = querySemantics.maxSpice;
+
   const constraints = mergeConstraints(profile, {
-    diet: filters.diet,
-    vegOnly: filters.vegOnly,
+    diet: querySemantics.diet,
+    vegOnly: querySemantics.vegOnly,
     excludeAllergens: filters.excludeAllergens,
     maxTotal: filters.maxPrice,
   });
@@ -239,8 +354,7 @@ export function filterAndRankRestaurants(
         : null;
 
   const cuisineNorm = filters.cuisine ? normalizePhrase(filters.cuisine) : "";
-  const queryTrimmed = filters.query?.trim() ?? "";
-  const queryTokens = queryTrimmed ? tokenize(queryTrimmed) : [];
+  const queryTokens = querySemantics.tokens;
   const hasQuery = queryTokens.length > 0;
 
   const cityLower = profile.city.trim().toLowerCase();
@@ -362,11 +476,17 @@ export function filterAndRankRestaurants(
         etaFiltered += 1;
         continue;
       }
-      if (filters.minSpice !== undefined && dish.spiceLevel < filters.minSpice) {
+      if (
+        effectiveMinSpice !== undefined &&
+        dish.spiceLevel < effectiveMinSpice
+      ) {
         spiceFiltered += 1;
         continue;
       }
-      if (filters.maxSpice !== undefined && dish.spiceLevel > filters.maxSpice) {
+      if (
+        effectiveMaxSpice !== undefined &&
+        dish.spiceLevel > effectiveMaxSpice
+      ) {
         spiceFiltered += 1;
         continue;
       }
@@ -525,8 +645,8 @@ export function filterAndRankRestaurants(
       query: queryTrimmed || null,
       min_rating: filters.minRating ?? null,
       max_eta_minutes: filters.maxEtaMinutes ?? null,
-      min_spice: filters.minSpice ?? null,
-      max_spice: filters.maxSpice ?? null,
+      min_spice: effectiveMinSpice ?? null,
+      max_spice: effectiveMaxSpice ?? null,
     },
     total_matched_restaurants: totalMatched,
     empty_reason: emptyReason,

@@ -375,9 +375,22 @@ export async function runBasicModeFallback(params: {
     };
   }
 
-  // Find the top safe dish that satisfies total budget for the requested quantity
+  // Find the top safe dish that satisfies total budget for the requested quantity.
+  // For general meal requests (no dessert cuisine/query), prefer savoury restaurants over Desserts shops.
+  const prefersSavoury = !parsed.cuisine && !parsed.query;
+  const orderedRestaurants = prefersSavoury
+    ? [
+        ...searchRes.data.restaurants.filter(
+          (r) => r.cuisine.toLowerCase() !== "desserts"
+        ),
+        ...searchRes.data.restaurants.filter(
+          (r) => r.cuisine.toLowerCase() === "desserts"
+        ),
+      ]
+    : searchRes.data.restaurants;
+
   let chosenDish: { id: string; name: string; price: number } | null = null;
-  for (const r of searchRes.data.restaurants) {
+  for (const r of orderedRestaurants) {
     for (const d of r.dishes) {
       if (
         constraints.maxTotal === null ||
