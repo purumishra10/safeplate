@@ -229,6 +229,16 @@ export const getMenuInputSchema = z.object({
     .min(1, "restaurant_id is required")
     .max(32)
     .describe("Dataset restaurant ID, e.g. R001."),
+  diet: dietEnum
+    .optional()
+    .describe(
+      "Optional stricter diet override (veg, jain, eggetarian, nonveg). Cannot loosen the user's profile diet."
+    ),
+  exclude_allergens: z
+    .array(z.string().max(64))
+    .max(20)
+    .optional()
+    .describe("Extra allergens to flag/block in addition to the user's profile."),
 });
 
 export const getMenuOutputSchema = z.object({
@@ -310,6 +320,11 @@ export const addToCartInputSchema = z.object({
     .describe(
       "Set true only to replace items from a different restaurant after a CART_CONFLICT."
     ),
+  diet: dietEnum
+    .optional()
+    .describe(
+      "Optional stricter diet override (veg, jain, eggetarian, nonveg). Cannot loosen the user's profile diet."
+    ),
   exclude_allergens: z
     .array(z.string().max(64))
     .max(20)
@@ -359,6 +374,11 @@ export const previewOrderInputSchema = z.object({
     .max(1000000)
     .optional()
     .describe("Hard cap on the order total in INR. Fails with BUDGET_EXCEEDED if exceeded."),
+  diet: dietEnum
+    .optional()
+    .describe(
+      "Optional stricter diet override (veg, jain, eggetarian, nonveg). Cannot loosen the user's profile diet."
+    ),
   exclude_allergens: z
     .array(z.string().max(64))
     .max(20)

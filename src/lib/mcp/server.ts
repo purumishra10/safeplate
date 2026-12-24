@@ -138,7 +138,15 @@ export function createTwiggyMcpServer(userId: string): McpServer {
     },
     async (args) => {
       try {
-        const menu = await getRestaurantMenuForUser(userId, args.restaurant_id);
+        const menu = await getRestaurantMenuForUser(
+          userId,
+          args.restaurant_id,
+          undefined,
+          {
+            diet: args.diet,
+            excludeAllergens: args.exclude_allergens,
+          }
+        );
         const summary = `${menu.restaurant.name} (${menu.restaurant.id}): ${menu.summary.allowed_count} allowed / ${menu.summary.total_dishes} total dishes.`;
 
         return formatMcpSuccess(getMenuOutputSchema, {
@@ -172,6 +180,7 @@ export function createTwiggyMcpServer(userId: string): McpServer {
           quantity: args.quantity,
           mode: args.mode,
           replaceCart: args.replace_cart,
+          diet: args.diet,
           excludeAllergens: args.exclude_allergens,
         });
         const summary =
@@ -226,6 +235,7 @@ export function createTwiggyMcpServer(userId: string): McpServer {
       try {
         const preview = await previewOrder(userId, {
           maxTotal: args.max_total,
+          diet: args.diet,
           excludeAllergens: args.exclude_allergens,
         });
         const extraNote = preview.needs_extra_confirmation

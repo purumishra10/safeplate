@@ -1,6 +1,14 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { apiTokens, profiles, users } from "@/lib/db/schema";
+import {
+  apiTokens,
+  confirmations,
+  orderItems,
+  orders,
+  profiles,
+  users,
+} from "@/lib/db/schema";
+import { computeCartHash } from "@/lib/domain/cart";
 import {
   CITY_CENTERS,
   DEMO_ACCOUNTS,
@@ -10,6 +18,7 @@ import {
   type Diet,
 } from "@/lib/domain/constants";
 import { DomainError } from "@/lib/domain/errors";
+import { searchRestaurantsForUser } from "@/lib/domain/search";
 import { hashPassword, verifyPassword } from "./password";
 import {
   MCP_TOKEN_EXPIRY,
@@ -161,6 +170,85 @@ export async function authenticateUser(
   return profile;
 }
 
+async function ensureDemoUsualHistory(profile: UserProfileView): Promise<void> {
+  try {
+    const db = getDb();
+    const existing = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.userId, profile.userId))
+      .limit(1);
+
+    if (existing.length > 0) return;
+
+    const search = await searchRestaurantsForUser(profile.userId, {});
+    const restaurant = search.restaurants[0];
+    const dish = restaurant?.dishes[0];
+    if (!restaurant || !dish) return;
+
+    const placedAt = new Date(Date.now() - 2 * 60 * 60 * 1000); // 2h ago -> DELIVERED
+    const expiresAt = new Date(placedAt.getTime() + 10 * 60 * 1000);
+    const total = dish.price;
+    const cartHash = computeCartHash(restaurant.id, [
+      { dishId: dish.id, quantity: 1, unitPrice: dish.price },
+    ]);
+
+    await db.transaction(async (tx) => {
+      const [conf] = await tx
+        .insert(confirmations)
+        .values({
+          userId: profile.userId,
+          cartVersion: 1,
+          cartHash,
+          total,
+          address: {
+            city: profile.city,
+            addressText: profile.addressText,
+            lat: profile.lat,
+            lng: profile.lng,
+          },
+          expiresAt,
+          usedAt: placedAt,
+          highValuePromptedAt: null,
+          createdAt: placedAt,
+        })
+        .returning({ id: confirmations.id });
+
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          userId: profile.userId,
+          restaurantId: restaurant.id,
+          total,
+          address: {
+            city: profile.city,
+            addressText: profile.addressText,
+            lat: profile.lat,
+            lng: profile.lng,
+          },
+          etaMinutes: dish.eta_minutes,
+          placedAt,
+          cancelledAt: null,
+          confirmationId: conf.id,
+        })
+        .returning({ id: orders.id });
+
+      await tx.insert(orderItems).values({
+        orderId: order.id,
+        dishId: dish.id,
+        name: dish.name,
+        unitPrice: dish.price,
+        quantity: 1,
+      });
+    });
+  } catch (err) {
+    console.warn(
+      "Could not provision demo usual history:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
 export async function loginOrProvisionDemoUser(
   accountKey: "veg-bengaluru" | "jain-mumbai" | "nonveg-chennai"
 ): Promise<UserProfileView> {
@@ -176,19 +264,26 @@ export async function loginOrProvisionDemoUser(
     .where(eq(users.email, spec.email))
     .limit(1);
 
+  let profile: UserProfileView | null = null;
   if (existing.length > 0) {
-    const profile = await getUserProfile(existing[0].id);
-    if (profile) return profile;
+    profile = await getUserProfile(existing[0].id);
   }
 
-  return signupUser({
-    email: spec.email,
-    password: DEMO_PASSWORD,
-    diet: spec.diet,
-    allergens: spec.allergens,
-    budget: spec.budget,
-    city: spec.city,
-  });
+  if (!profile) {
+    profile = await signupUser({
+      email: spec.email,
+      password: DEMO_PASSWORD,
+      diet: spec.diet,
+      allergens: spec.allergens,
+      budget: spec.budget,
+      city: spec.city,
+    });
+  }
+
+  // Provision 1 guard-safe past DELIVERED order for demo personas only so G2 ("Your Usual?") is visible immediately
+  await ensureDemoUsualHistory(profile);
+
+  return profile;
 }
 
 export async function updateUserProfile(

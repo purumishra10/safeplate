@@ -534,14 +534,23 @@ export function filterAndRankRestaurants(
   };
 }
 
+export interface MenuFilterOverrides {
+  diet?: Diet;
+  excludeAllergens?: string[];
+}
+
 export function buildRestaurantMenu(
   rawRestaurant: GuardRestaurant,
   rawDishes: readonly GuardDish[],
   profile: UserSearchProfile,
-  options?: GuardOptions
+  options?: GuardOptions,
+  overrides?: MenuFilterOverrides
 ): MenuResult {
   const safeRestaurant = toSafeRestaurant(rawRestaurant);
-  const constraints = mergeConstraints(profile);
+  const constraints = mergeConstraints(profile, {
+    diet: overrides?.diet,
+    excludeAllergens: overrides?.excludeAllergens,
+  });
   const openStatus = isRestaurantOpenNow(safeRestaurant, options);
   const etaBase = calculateDeliveryEta(
     [],
@@ -656,7 +665,8 @@ export async function searchRestaurantsForUser(
 export async function getRestaurantMenuForUser(
   userId: string,
   restaurantId: string,
-  options?: GuardOptions
+  options?: GuardOptions,
+  overrides?: MenuFilterOverrides
 ): Promise<MenuResult> {
   const profile = await getUserProfile(userId);
   if (!profile) {
@@ -694,5 +704,11 @@ export async function getRestaurantMenuForUser(
     .from(dishes)
     .where(eq(dishes.restaurantId, restaurantId));
 
-  return buildRestaurantMenu(found[0], restaurantDishes, profile, options);
+  return buildRestaurantMenu(
+    found[0],
+    restaurantDishes,
+    profile,
+    options,
+    overrides
+  );
 }

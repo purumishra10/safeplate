@@ -3,6 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getUserProfile } from "@/lib/auth/service";
 import { getDb } from "@/lib/db/client";
 import { cartItems, carts, dishes, restaurants } from "@/lib/db/schema";
+import type { Diet } from "./constants";
 import { DomainError } from "./errors";
 import { calculateDeliveryEta } from "./eta";
 import {
@@ -62,6 +63,7 @@ export interface MutateCartInput {
   quantity?: number;
   mode?: "add" | "set";
   replaceCart?: boolean;
+  diet?: Diet;
   excludeAllergens?: string[];
 }
 
@@ -331,6 +333,7 @@ export async function mutateCart(
 
   const safeRestaurant = toSafeRestaurant(restaurantRow);
   const constraints = mergeConstraints(profile, {
+    diet: input.diet,
     excludeAllergens: input.excludeAllergens,
   });
   const guard = checkDish(dishRow, safeRestaurant, constraints, options);

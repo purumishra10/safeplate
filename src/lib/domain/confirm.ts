@@ -10,6 +10,7 @@ import {
   type AddressSnapshot,
 } from "@/lib/db/schema";
 import { computeCartHash, type CartRestaurantSummary } from "./cart";
+import type { Diet } from "./constants";
 import { DomainError } from "./errors";
 import { calculateDeliveryEta } from "./eta";
 import {
@@ -33,6 +34,7 @@ export const CONFIRMATION_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 export interface PreviewOrderInput {
   maxTotal?: number;
+  diet?: Diet;
   excludeAllergens?: string[];
 }
 
@@ -120,6 +122,7 @@ export async function previewOrder(
 
   const safeRestaurant = toSafeRestaurant(restaurantRow);
   const constraints = mergeConstraints(profile, {
+    diet: input.diet,
     maxTotal: input.maxTotal ?? null,
     excludeAllergens: input.excludeAllergens,
   });
