@@ -1,4 +1,10 @@
-import { generateText, stepCountIs, tool, type ModelMessage } from "ai";
+import {
+  generateText,
+  stepCountIs,
+  streamText,
+  tool,
+  type ModelMessage,
+} from "ai";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getUserProfile } from "@/lib/auth/service";
 import { generateRawApiToken, hashApiToken } from "@/lib/auth/tokens";
@@ -8,6 +14,7 @@ import type { CartView } from "@/lib/domain/cart";
 import type { PreviewOrderResult } from "@/lib/domain/confirm";
 import { DomainError } from "@/lib/domain/errors";
 import { isValidUuid, type OrderView } from "@/lib/domain/orders";
+import { getUsualOrderForUser } from "@/lib/domain/usual";
 import {
   createInProcessMcpClient,
   parseToolResult,
@@ -72,16 +79,18 @@ export type GenieMode =
   | "groq"
   | "basic"
   | "yes_gate"
-  | "ask_gate";
+  | "ask_gate"
+  | "usual_gate";
 
 export interface GenieTurnInput {
   userId: string;
   bearerToken?: string | null;
   conversationId?: string | null;
   message?: string;
-  action?: "confirm" | "cancel_pending";
+  action?: "confirm" | "cancel_pending" | "preview_usual";
   forceBasicMode?: boolean;
   onToolCall?: (entry: ToolTraceEntry) => void;
+  onTextDelta?: (delta: string) => void;
 }
 
 export interface GenieTurnResult {
@@ -325,6 +334,7 @@ export async function runGenieTurn(
   const toolTrace: ToolTraceEntry[] = [];
   let capturedPreview: PreviewOrderResult | null = null;
   let capturedOrder: OrderView | null = null;
+  let cartMutatedSinceLastPreview = false;
   let nextPendingConfirmationId: string | null = convRow.pendingConfirmationId;
   let nextConstraints: ConversationConstraints = storedConstraints;
 
@@ -333,7 +343,9 @@ export async function runGenieTurn(
       ? messageText || "yes"
       : input.action === "cancel_pending"
         ? messageText || "cancel"
-        : messageText;
+        : input.action === "preview_usual"
+          ? messageText || "order my usual"
+          : messageText;
 
   async function persistTurn(
     reply: string,
@@ -589,6 +601,18 @@ export async function runGenieTurn(
         ) {
           injectedArgs.max_eta_minutes = nextConstraints.maxEtaMinutes;
         }
+      } else if (toolName === "get_menu") {
+        if (nextConstraints.allergens.length > 0) {
+          const existing = Array.isArray(injectedArgs.exclude_allergens)
+            ? (injectedArgs.exclude_allergens as string[])
+            : [];
+          injectedArgs.exclude_allergens = Array.from(
+            new Set([...existing, ...nextConstraints.allergens])
+          );
+        }
+        if (nextConstraints.diet && !injectedArgs.diet) {
+          injectedArgs.diet = nextConstraints.diet;
+        }
       } else if (toolName === "add_to_cart") {
         if (nextConstraints.allergens.length > 0) {
           const existing = Array.isArray(injectedArgs.exclude_allergens)
@@ -597,6 +621,9 @@ export async function runGenieTurn(
           injectedArgs.exclude_allergens = Array.from(
             new Set([...existing, ...nextConstraints.allergens])
           );
+        }
+        if (nextConstraints.diet && !injectedArgs.diet) {
+          injectedArgs.diet = nextConstraints.diet;
         }
       } else if (toolName === "preview_order") {
         if (
@@ -613,6 +640,9 @@ export async function runGenieTurn(
             new Set([...existing, ...nextConstraints.allergens])
           );
         }
+        if (nextConstraints.diet && !injectedArgs.diet) {
+          injectedArgs.diet = nextConstraints.diet;
+        }
       }
 
       const res = await invokeMcpRaw<T>(toolName, injectedArgs);
@@ -622,6 +652,7 @@ export async function runGenieTurn(
           const preview = res.data as unknown as PreviewOrderResult;
           capturedPreview = preview;
           nextPendingConfirmationId = preview.confirmation_id;
+          cartMutatedSinceLastPreview = false;
           nextConstraints = {
             ...nextConstraints,
             highValuePrompted: false,
@@ -629,13 +660,128 @@ export async function runGenieTurn(
           };
         } else if (toolName === "add_to_cart") {
           // Any cart edit invalidates the old preview confirmation
+          const cart = res.data as unknown as CartView;
           nextPendingConfirmationId = null;
           capturedPreview = null;
+          cartMutatedSinceLastPreview =
+            Array.isArray(cart?.items) && cart.items.length > 0;
         }
       }
 
       return res;
     };
+
+    // -----------------------------------------------------------------------
+    // 2b. Deterministic "Your Usual?" Handler (G2 — always guard-checked, never auto-places)
+    // -----------------------------------------------------------------------
+    if (input.action === "preview_usual" || parsed.isUsualRequest) {
+      const usual = await getUsualOrderForUser(input.userId);
+      if (!usual) {
+        const reply =
+          "You don't have any delivered orders yet, so I can't build your usual yet. Tell me what you're craving and I'll find something safe!";
+        await persistTurn(reply, null, null);
+        return {
+          conversation_id: convRow.id,
+          reply,
+          mode: "usual_gate",
+          model_id: null,
+          tool_calls: toolTrace,
+          constraints: nextConstraints,
+          pending_confirmation_id: nextPendingConfirmationId,
+          preview: null,
+          placed_order: null,
+          usage: { input_tokens: 0, output_tokens: 0 },
+        };
+      }
+
+      if (!usual.safety_ok) {
+        const reply = `I couldn't reorder your usual from **${usual.restaurant.name}** under your current safety profile: ${usual.blocked_reasons.join("; ")}. I did not add anything to your cart — tell me what you'd like instead!`;
+        await persistTurn(reply, null, null);
+        return {
+          conversation_id: convRow.id,
+          reply,
+          mode: "usual_gate",
+          model_id: null,
+          tool_calls: toolTrace,
+          constraints: nextConstraints,
+          pending_confirmation_id: nextPendingConfirmationId,
+          preview: null,
+          placed_order: null,
+          usage: { input_tokens: 0, output_tokens: 0 },
+        };
+      }
+
+      // Add each usual item through MCP tools (re-checked in code by guard.ts)
+      for (let idx = 0; idx < usual.items.length; idx++) {
+        const item = usual.items[idx];
+        const addRes = await safeCallTool<CartView>("add_to_cart", {
+          dish_id: item.dish_id,
+          quantity: item.quantity,
+          mode: "set",
+          replace_cart: idx === 0,
+        });
+        if (addRes.isError) {
+          const reply = `I couldn't add ${item.name} from your usual order: ${addRes.blockReason || "blocked by safety rules"}.`;
+          await persistTurn(reply, null, null);
+          return {
+            conversation_id: convRow.id,
+            reply,
+            mode: "usual_gate",
+            model_id: null,
+            tool_calls: toolTrace,
+            constraints: nextConstraints,
+            pending_confirmation_id: null,
+            preview: null,
+            placed_order: null,
+            usage: { input_tokens: 0, output_tokens: 0 },
+          };
+        }
+      }
+
+      const previewRes = await safeCallTool<PreviewOrderResult>(
+        "preview_order",
+        {}
+      );
+      if (previewRes.isError) {
+        const reply = `I loaded your usual items, but preview failed: ${previewRes.blockReason || "constraint not met"}.`;
+        await persistTurn(reply, null, null);
+        return {
+          conversation_id: convRow.id,
+          reply,
+          mode: "usual_gate",
+          model_id: null,
+          tool_calls: toolTrace,
+          constraints: nextConstraints,
+          pending_confirmation_id: null,
+          preview: null,
+          placed_order: null,
+          usage: { input_tokens: 0, output_tokens: 0 },
+        };
+      }
+
+      const preview = previewRes.data;
+      const itemLines = preview.items
+        .map((i) => `- ${i.quantity}x ${i.name} (₹${i.line_total})`)
+        .join("\n");
+      const extraNote = preview.needs_extra_confirmation
+        ? "\nThis order exceeds ₹2,000, so I'll ask you to confirm **twice**."
+        : "";
+      const reply = `Here's **your usual** from **${preview.restaurant.name}** (ordered ${usual.order_count}× before), re-verified against your current safety profile:\n${itemLines}\nTotal: **₹${preview.total}** · ETA: **${preview.eta_minutes} min**${extraNote}\nReply **"yes"** to confirm and place this order, or tell me what to change.`;
+
+      await persistTurn(reply, preview, null);
+      return {
+        conversation_id: convRow.id,
+        reply,
+        mode: "usual_gate",
+        model_id: null,
+        tool_calls: toolTrace,
+        constraints: nextConstraints,
+        pending_confirmation_id: nextPendingConfirmationId,
+        preview,
+        placed_order: null,
+        usage: { input_tokens: 0, output_tokens: 0 },
+      };
+    }
 
     // -----------------------------------------------------------------------
     // 3. Deterministic Ask-or-Act Gate
@@ -661,7 +807,6 @@ export async function runGenieTurn(
     if (
       (parsed.editIntent === "quantity_edit" ||
         parsed.editIntent === "less_spicy_swap") &&
-      !parsed.query &&
       !parsed.cuisine &&
       !parsed.restaurantQuery
     ) {
@@ -683,25 +828,31 @@ export async function runGenieTurn(
           usage: { input_tokens: 0, output_tokens: 0 },
         };
       }
-      if (
-        parsed.editIntent === "quantity_edit" &&
-        cartRes.data.items.length > 1
-      ) {
-        const names = cartRes.data.items.map((i) => i.name).join(", ");
-        const reply = `You have multiple items in your cart (${names}). Which one should I update?`;
-        await persistTurn(reply, null, null);
-        return {
-          conversation_id: convRow.id,
-          reply,
-          mode: "ask_gate",
-          model_id: null,
-          tool_calls: toolTrace,
-          constraints: nextConstraints,
-          pending_confirmation_id: nextPendingConfirmationId,
-          preview: null,
-          placed_order: null,
-          usage: { input_tokens: 0, output_tokens: 0 },
-        };
+      if (cartRes.data.items.length > 1) {
+        const q = parsed.query?.trim().toLowerCase() ?? "";
+        const uniqueMatches = q
+          ? cartRes.data.items.filter((i) => i.name.toLowerCase().includes(q))
+          : [];
+        if (uniqueMatches.length !== 1) {
+          const names = cartRes.data.items.map((i) => i.name).join(", ");
+          const reply =
+            parsed.editIntent === "less_spicy_swap"
+              ? `You have multiple items in your cart (${names}). Which one should I swap for something less spicy?`
+              : `You have multiple items in your cart (${names}). Which one should I update?`;
+          await persistTurn(reply, null, null);
+          return {
+            conversation_id: convRow.id,
+            reply,
+            mode: "ask_gate",
+            model_id: null,
+            tool_calls: toolTrace,
+            constraints: nextConstraints,
+            pending_confirmation_id: nextPendingConfirmationId,
+            preview: null,
+            placed_order: null,
+            usage: { input_tokens: 0, output_tokens: 0 },
+          };
+        }
       }
     }
 
@@ -778,30 +929,80 @@ export async function runGenieTurn(
       ];
 
       for (const candidate of models) {
+        let emittedAnyDelta = false;
         try {
-          const result = await generateText({
-            model: candidate.model,
-            system: systemPrompt,
-            messages: llmMessages,
-            tools: llmTools,
-            stopWhen: stepCountIs(MAX_AGENT_STEPS),
-          });
+          cartMutatedSinceLastPreview = false;
+          let replyText = "";
+          let inTokens = 0;
+          let outTokens = 0;
 
-          const inTokens =
-            typeof result.usage?.inputTokens === "number"
-              ? result.usage.inputTokens
-              : 0;
-          const outTokens =
-            typeof result.usage?.outputTokens === "number"
-              ? result.usage.outputTokens
-              : 0;
+          if (input.onTextDelta) {
+            const streamResult = streamText({
+              model: candidate.model,
+              system: systemPrompt,
+              messages: llmMessages,
+              tools: llmTools,
+              stopWhen: stepCountIs(MAX_AGENT_STEPS),
+            });
+
+            for await (const chunk of streamResult.textStream) {
+              if (!chunk) continue;
+              emittedAnyDelta = true;
+              replyText += chunk;
+              input.onTextDelta(chunk);
+            }
+
+            const usage = await streamResult.usage;
+            inTokens =
+              typeof usage?.inputTokens === "number" ? usage.inputTokens : 0;
+            outTokens =
+              typeof usage?.outputTokens === "number" ? usage.outputTokens : 0;
+          } else {
+            const result = await generateText({
+              model: candidate.model,
+              system: systemPrompt,
+              messages: llmMessages,
+              tools: llmTools,
+              stopWhen: stepCountIs(MAX_AGENT_STEPS),
+            });
+
+            replyText = result.text.trim();
+            inTokens =
+              typeof result.usage?.inputTokens === "number"
+                ? result.usage.inputTokens
+                : 0;
+            outTokens =
+              typeof result.usage?.outputTokens === "number"
+                ? result.usage.outputTokens
+                : 0;
+          }
 
           await recordUserLlmUsage(input.userId, inTokens, outTokens).catch(
             () => {}
           );
 
+          // Upgrade 2: Deterministic post-LLM auto-preview safety net
+          if (cartMutatedSinceLastPreview && !capturedPreview) {
+            const autoPreview = await safeCallTool<PreviewOrderResult>(
+              "preview_order",
+              {}
+            );
+            if (!autoPreview.isError) {
+              const p = autoPreview.data;
+              if (!/\byes\b|\bconfirm\b/i.test(replyText)) {
+                const suffix = `${replyText.trim() ? "\n\n" : ""}I prepared your safe order preview for **₹${p.total}** (ETA ${p.eta_minutes} min). Reply **"yes"** to confirm and place it.`;
+                replyText += suffix;
+                if (input.onTextDelta) input.onTextDelta(suffix);
+              }
+            } else {
+              const warn = `${replyText.trim() ? "\n\n" : ""}Note: I couldn't generate an order preview yet (${autoPreview.blockReason || "constraint not met"}).`;
+              replyText += warn;
+              if (input.onTextDelta) input.onTextDelta(warn);
+            }
+          }
+
           const reply =
-            result.text.trim() ||
+            replyText.trim() ||
             (capturedPreview
               ? `I've prepared a preview for ₹${(capturedPreview as PreviewOrderResult).total}. Reply "yes" to confirm.`
               : "How else can I help with your order?");
@@ -828,6 +1029,10 @@ export async function runGenieTurn(
             `Genie provider ${candidate.provider} (${candidate.modelId}) failed, falling back:`,
             err instanceof Error ? err.message : String(err)
           );
+          if (emittedAnyDelta) {
+            // Avoid corrupting an already-started SSE stream by concatenating another model's reply.
+            break;
+          }
         }
       }
     }

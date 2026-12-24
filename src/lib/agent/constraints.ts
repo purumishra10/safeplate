@@ -16,6 +16,7 @@ export interface ParsedMessageSignals {
   query?: string;
   restaurantQuery?: string;
   editIntent?: EditIntent;
+  isUsualRequest: boolean;
   hasFoodSignal: boolean;
   isNewFoodRequest: boolean;
   isAmbiguous: boolean;
@@ -381,14 +382,20 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
     cuisine = "Desserts";
   }
 
-  // 11. Food signal, new request vs edit, ambiguity
+  // 11. "Your usual?" detection, food signal, new request vs refinement, ambiguity
+  const isUsualRequest =
+    /\b(my\s+usual|order\s+(?:my\s+)?usual|the\s+usual|same\s+as\s+usual|repeat\s+(?:my\s+)?(?:last|usual)\s+order|mera\s+usual)\b/i.test(
+      lower
+    );
+
   const hasMealOrTasteWord =
     /\b(lunch|dinner|breakfast|snack|khana|nashta|food|meal|eat|hungry|bhookh)\b/i.test(
       lower
     );
 
   const hasFoodSignal = Boolean(
-    cuisine ||
+    isUsualRequest ||
+      cuisine ||
       query ||
       restaurantQuery ||
       diet ||
@@ -403,20 +410,16 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
   // If user says "something nice" / "surprise me" with no food signal or edit intent -> ambiguous
   const isAmbiguous = !hasFoodSignal && !editIntent;
 
-  // A new food request is when user mentions food/cuisine/restaurant/meal rather than a pure cart edit
+  // A new food request is when user mentions food/cuisine/dish/restaurant/meal/usual.
+  // Pure constraint tweaks (e.g. "under 250", "no soy") refine the active conversation instead of wiping prior spice/ETA.
   const isNewFoodRequest =
     !editIntent &&
     Boolean(
-      cuisine ||
+      isUsualRequest ||
+        cuisine ||
         query ||
         restaurantQuery ||
-        hasMealOrTasteWord ||
-        minSpice !== undefined ||
-        maxSpice !== undefined ||
-        maxTotal !== undefined ||
-        maxEtaMinutes !== undefined ||
-        diet ||
-        excludeAllergens.length > 0
+        hasMealOrTasteWord
     );
 
   return {
@@ -432,6 +435,7 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
     query,
     restaurantQuery,
     editIntent,
+    isUsualRequest,
     hasFoodSignal,
     isNewFoodRequest,
     isAmbiguous,

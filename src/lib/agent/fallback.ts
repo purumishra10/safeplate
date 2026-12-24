@@ -61,6 +61,22 @@ function formatAlternatives(alt: SearchResult | null): string {
   return `\n\nSafe alternatives available right now:\n${suggestions.map((s) => `- ${s}`).join("\n")}\nWould you like me to preview one of these instead?`;
 }
 
+function findTargetedCartItem(
+  items: CartView["items"],
+  query?: string
+): { item: CartView["items"][number] | null; ambiguous: boolean } {
+  if (items.length === 0) return { item: null, ambiguous: false };
+  if (items.length === 1) return { item: items[0], ambiguous: false };
+  if (query && query.trim().length > 0) {
+    const q = query.trim().toLowerCase();
+    const matches = items.filter((i) => i.name.toLowerCase().includes(q));
+    if (matches.length === 1) {
+      return { item: matches[0], ambiguous: false };
+    }
+  }
+  return { item: null, ambiguous: true };
+}
+
 export async function runBasicModeFallback(params: {
   parsed: ParsedMessageSignals;
   constraints: ConversationConstraints;
@@ -92,7 +108,7 @@ export async function runBasicModeFallback(params: {
     };
   }
 
-  // 2. Quantity edit ("make it two", "add one more")
+  // 2. Quantity edit ("make it two", "make the dosa two", "add one more")
   if (parsed.editIntent === "quantity_edit") {
     const cartRes = await callTool<CartView>("view_cart", {});
     if (cartRes.isError || cartRes.data.items.length === 0) {
@@ -101,7 +117,8 @@ export async function runBasicModeFallback(params: {
         preview: null,
       };
     }
-    if (cartRes.data.items.length > 1) {
+    const target = findTargetedCartItem(cartRes.data.items, parsed.query);
+    if (target.ambiguous || !target.item) {
       const names = cartRes.data.items.map((i) => i.name).join(", ");
       return {
         reply: `${tag}You have multiple items in your cart (${names}). Which item's quantity should I change?`,
@@ -109,7 +126,7 @@ export async function runBasicModeFallback(params: {
       };
     }
 
-    const item = cartRes.data.items[0];
+    const item = target.item;
     const newQty =
       parsed.quantityDelta !== undefined
         ? Math.min(20, item.quantity + parsed.quantityDelta)
@@ -142,7 +159,7 @@ export async function runBasicModeFallback(params: {
     };
   }
 
-  // 3. Less spicy swap
+  // 3. Less spicy swap ("swap the paneer for something less spicy")
   if (parsed.editIntent === "less_spicy_swap") {
     const cartRes = await callTool<CartView>("view_cart", {});
     if (cartRes.isError || cartRes.data.items.length === 0 || !cartRes.data.restaurant) {
@@ -152,7 +169,21 @@ export async function runBasicModeFallback(params: {
       };
     }
 
-    const currentItem = cartRes.data.items[0];
+    const target = findTargetedCartItem(cartRes.data.items, parsed.query);
+    if (target.ambiguous || !target.item) {
+      const names = cartRes.data.items.map((i) => i.name).join(", ");
+      return {
+        reply: `${tag}You have multiple items in your cart (${names}). Which one should I swap for something less spicy?`,
+        preview: null,
+      };
+    }
+
+    const currentItem = target.item;
+    const isMultiItemCart = cartRes.data.items.length > 1;
+    const otherItemsTotal = cartRes.data.items
+      .filter((i) => i.dish_id !== currentItem.dish_id)
+      .reduce((sum, i) => sum + i.line_total, 0);
+    const existingIds = new Set(cartRes.data.items.map((i) => i.dish_id));
     const targetMaxSpice = Math.max(1, currentItem.spice_level - 1);
     const menuRes = await callTool<MenuResult>("get_menu", {
       restaurant_id: cartRes.data.restaurant.id,
@@ -162,10 +193,11 @@ export async function runBasicModeFallback(params: {
       const milder = menuRes.data.dishes.find(
         (d) =>
           d.allowed &&
-          d.id !== currentItem.dish_id &&
+          !existingIds.has(d.id) &&
           d.spice_level <= targetMaxSpice &&
           (constraints.maxTotal === null ||
-            d.price * currentItem.quantity <= constraints.maxTotal)
+            otherItemsTotal + d.price * currentItem.quantity <=
+              constraints.maxTotal)
       );
       if (milder) {
         await callTool("add_to_cart", {
@@ -197,7 +229,15 @@ export async function runBasicModeFallback(params: {
       }
     }
 
-    // Fallback: search across city for a milder safe dish
+    // For a multi-item cart, avoid replacing other items silently with a different restaurant
+    if (isMultiItemCart) {
+      return {
+        reply: `${tag}I couldn't find a milder safe dish at ${cartRes.data.restaurant.name} to swap for ${currentItem.name} without replacing your other cart items. Would you like me to keep ${currentItem.name} or start a new cart at a milder restaurant?`,
+        preview: null,
+      };
+    }
+
+    // Single-item fallback: search across city for a milder safe dish
     const altRes = await callTool<SearchResult>("search_restaurants", {
       max_spice: Math.min(2, targetMaxSpice),
       ...(constraints.maxTotal !== null
