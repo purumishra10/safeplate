@@ -13,9 +13,12 @@
     "db:generate": "node ./node_modules/drizzle-kit/bin.cjs generate",
     "db:push": "node ./node_modules/drizzle-kit/bin.cjs push",
     "db:migrate": "node ./node_modules/drizzle-kit/bin.cjs migrate",
-    "seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts"
+    "seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts",
+    "smoke:mcp": "node ./node_modules/tsx/dist/cli.mjs scripts/smoke-mcp.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@neondatabase/serverless": "1.2.2",
     "bcryptjs": "3.0.3",
     "drizzle-orm": "0.45.4",
