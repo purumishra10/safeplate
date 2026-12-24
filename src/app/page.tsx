@@ -72,12 +72,26 @@ export default async function HomePage() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             {profile ? (
-              <Link
-                href="/profile"
-                className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c2410c] transition"
-              >
-                Open Safety Profile & MCP Token →
-              </Link>
+              <>
+                <Link
+                  href="/chat"
+                  className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c2410c] transition"
+                >
+                  Open Twiggy Genie Chat →
+                </Link>
+                <Link
+                  href="/orders"
+                  className="rounded-xl border border-[#e5d8cc] bg-white px-5 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-orange-50 transition"
+                >
+                  Track Orders
+                </Link>
+                <Link
+                  href="/profile"
+                  className="rounded-xl border border-[#e5d8cc] bg-white px-5 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-orange-50 transition"
+                >
+                  Profile &amp; MCP
+                </Link>
+              </>
             ) : (
               <>
                 <Link

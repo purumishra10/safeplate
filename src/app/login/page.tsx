@@ -29,7 +29,7 @@ export default function LoginPage() {
         setError(data?.error?.message || "Invalid email or password.");
         return;
       }
-      router.push("/profile");
+      router.push("/chat");
       router.refresh();
     } catch {
       setError("Network error while logging in.");
@@ -54,7 +54,7 @@ export default function LoginPage() {
         setError(data?.error?.message || "Demo login failed.");
         return;
       }
-      router.push("/profile");
+      router.push("/chat");
       router.refresh();
     } catch {
       setError("Network error while signing into demo account.");

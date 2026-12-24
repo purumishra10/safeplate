@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface NavbarProps {
@@ -12,6 +12,7 @@ interface NavbarProps {
 
 export function Navbar({ userEmail, diet, city }: NavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
@@ -42,27 +43,52 @@ export function Navbar({ userEmail, diet, city }: NavbarProps) {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-2 sm:gap-3 text-sm font-medium">
+        <nav className="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm font-medium">
           {userEmail !== undefined ? (
             <>
               {diet && city && (
-                <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 text-xs capitalize">
+                <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 text-xs capitalize">
                   {diet} · {city}
                 </span>
               )}
               <Link
-                href="/profile"
-                className="rounded-lg border border-[#efe5dc] bg-white px-3 py-1.5 text-[#1f1a17] hover:bg-orange-50 transition"
+                href="/chat"
+                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                  pathname === "/chat"
+                    ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
+                    : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
+                }`}
               >
-                Profile & MCP
+                Chat
+              </Link>
+              <Link
+                href="/orders"
+                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                  pathname === "/orders"
+                    ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
+                    : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
+                }`}
+              >
+                Orders
+              </Link>
+              <Link
+                href="/profile"
+                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                  pathname === "/profile"
+                    ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
+                    : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
+                }`}
+              >
+                <span className="hidden sm:inline">Profile &amp; MCP</span>
+                <span className="sm:hidden">Profile</span>
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-lg bg-[#1f1a17] px-3 py-1.5 text-white hover:bg-[#3a322d] disabled:opacity-60 transition cursor-pointer"
+                className="rounded-lg bg-[#1f1a17] px-2.5 sm:px-3 py-1.5 text-white hover:bg-[#3a322d] disabled:opacity-60 transition cursor-pointer"
               >
-                {loggingOut ? "Signing out..." : "Sign out"}
+                {loggingOut ? "..." : "Sign out"}
               </button>
             </>
           ) : (

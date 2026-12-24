@@ -62,7 +62,7 @@ export default function SignupPage() {
         setError(data?.error?.message || "Could not create account.");
         return;
       }
-      router.push("/profile");
+      router.push("/chat");
       router.refresh();
     } catch {
       setError("Network error while signing up. Please try again.");
