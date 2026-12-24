@@ -275,6 +275,12 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
     minSpice = 4;
   }
 
+  const numWordAlt = "(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|chaar|paanch|panch)";
+  const makeTargetQtyRegex = new RegExp(
+    `\\bmake\\s+(?:it|the\\s+[a-z][a-z\\s]{1,30}?)\\s+${numWordAlt}\\b`,
+    "i"
+  );
+
   // 6. Edit intents
   let editIntent: EditIntent | undefined;
   let quantityDelta: number | undefined;
@@ -298,6 +304,7 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
     /\b(make\s+it|change\s+(?:the\s+)?quantity|set\s+(?:the\s+)?quantity|double\s+it)\b/i.test(
       lower
     ) ||
+    makeTargetQtyRegex.test(lower) ||
     /\b(?:ek|do|teen|char|chaar|paanch|panch|\d{1,2})\s+kar\s+do\b/i.test(lower) ||
     /\badd\s+(one|two|three|1|2|3)\s*(?:more)?\b/i.test(lower)
   ) {
@@ -310,9 +317,8 @@ export function parseMessageSignals(text: string): ParsedMessageSignals {
 
   // 7. Quantity (careful not to capture prices, minutes, or restaurant numbers like "Spice House 7")
   let quantity: number | undefined;
-  const numWordAlt = "(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|chaar|paanch|panch)";
   const qtyPatterns = [
-    new RegExp(`\\bmake\\s+it\\s+${numWordAlt}\\b`, "i"),
+    makeTargetQtyRegex,
     new RegExp(`\\b(?:for|qty|quantity)\\s*[:=]?\\s*${numWordAlt}\\b`, "i"),
     new RegExp(`\\b${numWordAlt}\\s+(?:plates?|orders?|pcs?|pieces?|bowls?|servings?|x)\\b`, "i"),
     new RegExp(`\\b(?:order|get\\s+me|want|give\\s+me)\\s+${numWordAlt}\\s+(?!from\\b|under\\b|below\\b|min|rupee|rs|inr)[a-z]`, "i"),
