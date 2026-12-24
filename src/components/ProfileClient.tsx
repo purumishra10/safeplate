@@ -41,6 +41,9 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
   const [mcpExpiresAt, setMcpExpiresAt] = useState<string | null>(null);
   const [issuingToken, setIssuingToken] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [clientTab, setClientTab] = useState<"http" | "claude" | "inspector">(
+    "http"
+  );
 
   function toggleAllergen(item: string) {
     setAllergens((prev) =>
@@ -128,13 +131,16 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
   }
 
   const normalizedOrigin = appUrl.replace(/\/$/, "");
-  const mcpConfigJson = JSON.stringify(
+  const displayToken = mcpToken ?? "<YOUR_MCP_TOKEN>";
+  const mcpUrl = `${normalizedOrigin}/mcp`;
+
+  const cursorConfigJson = JSON.stringify(
     {
       mcpServers: {
         twiggy: {
-          url: `${normalizedOrigin}/mcp`,
+          url: mcpUrl,
           headers: {
-            Authorization: `Bearer ${mcpToken ?? "<YOUR_MCP_TOKEN>"}`,
+            Authorization: `Bearer ${displayToken}`,
           },
         },
       },
@@ -142,6 +148,41 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
     null,
     2
   );
+
+  const claudeConfigJson = JSON.stringify(
+    {
+      mcpServers: {
+        twiggy: {
+          command: "npx",
+          args: [
+            "-y",
+            "mcp-remote",
+            mcpUrl,
+            "--header",
+            `Authorization: Bearer ${displayToken}`,
+          ],
+        },
+      },
+    },
+    null,
+    2
+  );
+
+  const inspectorSnippet = [
+    "# Launch MCP Inspector",
+    "npx -y @modelcontextprotocol/inspector",
+    "",
+    `# Transport: Streamable HTTP`,
+    `# URL:       ${mcpUrl}`,
+    `# Header:    Authorization: Bearer ${displayToken}`,
+  ].join("\n");
+
+  const activeSnippet =
+    clientTab === "http"
+      ? cursorConfigJson
+      : clientTab === "claude"
+        ? claudeConfigJson
+        : inspectorSnippet;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -335,20 +376,46 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
         )}
 
         <div className="mt-5 flex-1 flex flex-col">
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {(
+              [
+                { key: "http", label: "Cursor / HTTP" },
+                { key: "claude", label: "Claude Desktop" },
+                { key: "inspector", label: "MCP Inspector" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setClientTab(tab.key)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                  clientTab === tab.key
+                    ? "bg-[#ea580c] text-white"
+                    : "bg-orange-50 text-[#6b5e54] hover:bg-orange-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#6b5e54]">
-              Client Config JSON
+              {clientTab === "http"
+                ? "Streamable HTTP Config"
+                : clientTab === "claude"
+                  ? "Claude Desktop (mcp-remote)"
+                  : "Inspector Connection"}
             </span>
             <button
               type="button"
-              onClick={() => copyText("config", mcpConfigJson)}
+              onClick={() => copyText("config", activeSnippet)}
               className="text-xs font-semibold text-[#ea580c] hover:underline cursor-pointer"
             >
-              {copiedField === "config" ? "Copied!" : "Copy JSON"}
+              {copiedField === "config" ? "Copied!" : "Copy"}
             </button>
           </div>
           <pre className="mt-2 flex-1 overflow-x-auto rounded-xl bg-[#1f1a17] p-3.5 text-xs text-orange-100 leading-relaxed">
-            {mcpConfigJson}
+            {activeSnippet}
           </pre>
         </div>
       </section>
