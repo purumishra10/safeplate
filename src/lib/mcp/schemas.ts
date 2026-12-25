@@ -94,6 +94,23 @@ export const safetyReceiptSchema = z.object({
     requires_second_confirmation: z.boolean(),
   }),
   items: z.array(safetyReceiptItemSchema),
+  filtered_out: z
+    .object({
+      restaurant_menu_total: z.number().int(),
+      allowed_on_menu: z.number().int(),
+      blocked_on_menu: z.number().int(),
+      by_code: z.record(z.string(), z.number().int()),
+      sample_blocked: z.array(
+        z.object({
+          dish_id: z.string(),
+          name: z.string(),
+          reasons: z.array(z.string()),
+          codes: z.array(z.string()),
+        })
+      ),
+      description_stripped: z.literal(true),
+    })
+    .optional(),
 });
 
 // ---------------------------------------------------------------------------

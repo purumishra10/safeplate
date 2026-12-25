@@ -1081,28 +1081,61 @@ export function ChatClient({
                     </div>
 
                     <ul className="divide-y divide-[#efe5dc] border-y border-[#efe5dc] text-xs">
-                      {preview.items.map((item) => (
-                        <li
-                          key={item.dish_id}
-                          className="py-2 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold text-[#1f1a17]">
-                              {item.quantity}× {item.name}
-                            </p>
-                            <p className="text-[10px] text-[#6b5e54] capitalize">
-                              {item.veg_type}
-                              {item.jain_friendly ? " · Jain" : ""}
-                              {item.allergens.length > 0
-                                ? ` · Contains: ${item.allergens.join(", ")}`
-                                : " · No listed allergens"}
-                            </p>
-                          </div>
-                          <span className="font-semibold text-[#1f1a17] shrink-0">
-                            ₹{item.line_total}
-                          </span>
-                        </li>
-                      ))}
+                      {preview.items.map((item) => {
+                        const receiptItem = preview.safety_receipt.items.find(
+                          (ri) => ri.dish_id === item.dish_id
+                        );
+                        return (
+                          <li
+                            key={item.dish_id}
+                            className="py-2 flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#1f1a17]">
+                                {item.quantity}× {item.name}
+                              </p>
+                              <p className="text-[10px] text-[#6b5e54] capitalize">
+                                {item.veg_type}
+                                {item.jain_friendly ? " · Jain" : ""}
+                                {item.allergens.length > 0
+                                  ? ` · Contains: ${item.allergens.join(", ")}`
+                                  : " · No listed allergens"}
+                              </p>
+                              {receiptItem && (
+                                <div className="mt-1 flex flex-wrap gap-1 text-[9px] font-semibold">
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 ${
+                                      receiptItem.diet_check === "passed"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : "bg-red-50 text-red-700 border border-red-200"
+                                    }`}
+                                  >
+                                    Diet{" "}
+                                    {receiptItem.diet_check === "passed"
+                                      ? "✓"
+                                      : "✕"}
+                                  </span>
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 ${
+                                      receiptItem.allergen_check === "passed"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : "bg-red-50 text-red-700 border border-red-200"
+                                    }`}
+                                  >
+                                    Allergens{" "}
+                                    {receiptItem.allergen_check === "passed"
+                                      ? "✓"
+                                      : "✕"}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            <span className="font-semibold text-[#1f1a17] shrink-0">
+                              ₹{item.line_total}
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
 
                     {/* Safety Receipt Badges */}
@@ -1127,18 +1160,82 @@ export function ChatClient({
                         <p>{preview.safety_receipt.restaurant.city}</p>
                       </div>
                       <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1.5 text-emerald-900">
-                        <p className="font-bold">Budget</p>
+                        <p className="font-bold">Total vs Budget</p>
                         <p className="truncate">
-                          {preview.safety_receipt.budget.status ===
-                          "within_budget"
-                            ? "Within limit ✓"
-                            : preview.safety_receipt.budget.status ===
-                                "exceeds_profile_budget_warning"
-                              ? "Above default"
-                              : "No cap"}
+                          {preview.safety_receipt.budget.request_max_total !==
+                          null
+                            ? `₹${preview.total} / ₹${preview.safety_receipt.budget.request_max_total} cap`
+                            : preview.safety_receipt.budget.profile_budget !==
+                                null
+                              ? `₹${preview.total} / ₹${preview.safety_receipt.budget.profile_budget}`
+                              : "No cap set"}
                         </p>
                       </div>
                     </div>
+
+                    {/* What SafePlate Filtered Out (Built from guard.ts reasons) */}
+                    {preview.safety_receipt.filtered_out && (
+                      <details className="rounded-xl border border-[#efe5dc] bg-[#fffaf5] text-[11px] overflow-hidden">
+                        <summary className="cursor-pointer select-none px-3 py-2 font-semibold text-[#6b5e54] hover:bg-orange-50 flex items-center justify-between gap-2">
+                          <span>
+                            What SafePlate Filtered Out (
+                            {preview.safety_receipt.filtered_out.blocked_on_menu}
+                            /
+                            {
+                              preview.safety_receipt.filtered_out
+                                .restaurant_menu_total
+                            }{" "}
+                            dishes blocked)
+                          </span>
+                          <span className="text-[10px] text-emerald-700 shrink-0">
+                            Description stripped ✓
+                          </span>
+                        </summary>
+                        <div className="border-t border-[#efe5dc] px-3 py-2 space-y-2 bg-white">
+                          <div className="flex flex-wrap gap-1.5 text-[10px]">
+                            <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800 font-semibold">
+                              {preview.safety_receipt.filtered_out.allowed_on_menu}{" "}
+                              allowed
+                            </span>
+                            {Object.entries(
+                              preview.safety_receipt.filtered_out.by_code
+                            ).map(([code, count]) => (
+                              <span
+                                key={code}
+                                className="rounded bg-red-50 border border-red-200 px-2 py-0.5 text-red-700 font-semibold"
+                              >
+                                {count} {code.replaceAll("_", " ")}
+                              </span>
+                            ))}
+                          </div>
+                          {preview.safety_receipt.filtered_out.sample_blocked
+                            .length > 0 ? (
+                            <ul className="space-y-1 text-[11px]">
+                              {preview.safety_receipt.filtered_out.sample_blocked.map(
+                                (b) => (
+                                  <li
+                                    key={b.dish_id}
+                                    className="rounded-lg bg-red-50/60 border border-red-100 px-2.5 py-1.5"
+                                  >
+                                    <span className="font-semibold text-[#1f1a17]">
+                                      {b.name}
+                                    </span>{" "}
+                                    <span className="text-red-700">
+                                      — {b.reasons.join("; ")}
+                                    </span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          ) : (
+                            <p className="text-emerald-700">
+                              All dishes on this menu passed your current diet
+                              and allergen guard.
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    )}
 
                     {(preview.needs_extra_confirmation ||
                       preview.warnings.length > 0) && (

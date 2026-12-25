@@ -218,6 +218,22 @@ export async function previewOrder(
     })
     .returning({ id: confirmations.id, expiresAt: confirmations.expiresAt });
 
+  const menuDishes = await db
+    .select({
+      id: dishes.id,
+      restaurantId: dishes.restaurantId,
+      name: dishes.name,
+      vegType: dishes.vegType,
+      jainFriendly: dishes.jainFriendly,
+      spiceLevel: dishes.spiceLevel,
+      allergens: dishes.allergens,
+      price: dishes.price,
+      prepMinutes: dishes.prepMinutes,
+      rating: dishes.rating,
+    })
+    .from(dishes)
+    .where(eq(dishes.restaurantId, safeRestaurant.id));
+
   const openStatus = isRestaurantOpenNow(safeRestaurant, options);
   const safetyReceipt = buildSafetyReceipt({
     profileDiet: profile.diet,
@@ -228,6 +244,8 @@ export async function previewOrder(
     total,
     eta,
     now,
+    menuDishes,
+    guardOptions: options,
   });
 
   const previewItems: PreviewOrderItem[] = itemRows.map((row) => ({

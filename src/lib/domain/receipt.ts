@@ -1,14 +1,32 @@
 import type { Diet } from "./constants";
 import type { DeliveryEta } from "./eta";
 import {
+  checkDish,
   checkOrderBudget,
   type EffectiveConstraints,
   type GuardDish,
+  type GuardOptions,
   type GuardRestaurant,
   type GuardResult,
 } from "./guard";
 
 export const HIGH_VALUE_THRESHOLD = 2000;
+
+export interface FilteredOutDishSample {
+  dish_id: string;
+  name: string;
+  reasons: string[];
+  codes: string[];
+}
+
+export interface SafetyReceiptFilteredOut {
+  restaurant_menu_total: number;
+  allowed_on_menu: number;
+  blocked_on_menu: number;
+  by_code: Record<string, number>;
+  sample_blocked: FilteredOutDishSample[];
+  description_stripped: true;
+}
 
 export interface SafetyReceiptItem {
   dish_id: string;
@@ -67,6 +85,7 @@ export interface SafetyReceipt {
     requires_second_confirmation: boolean;
   };
   items: SafetyReceiptItem[];
+  filtered_out?: SafetyReceiptFilteredOut;
 }
 
 export interface SafetyReceiptInputItem {
@@ -84,6 +103,8 @@ export function buildSafetyReceipt(params: {
   total: number;
   eta: DeliveryEta;
   now?: Date;
+  menuDishes?: readonly GuardDish[];
+  guardOptions?: GuardOptions;
 }): SafetyReceipt {
   const {
     profileDiet,
@@ -94,6 +115,8 @@ export function buildSafetyReceipt(params: {
     total,
     eta,
     now = new Date(),
+    menuDishes,
+    guardOptions,
   } = params;
 
   const allergenWarnings = new Set<string>();
@@ -147,6 +170,47 @@ export function buildSafetyReceipt(params: {
     budgetStatus = "within_budget";
   }
 
+  let filteredOut: SafetyReceiptFilteredOut | undefined;
+  if (menuDishes && menuDishes.length > 0) {
+    let allowedOnMenu = 0;
+    let blockedOnMenu = 0;
+    const byCode: Record<string, number> = {};
+    const sampleBlocked: FilteredOutDishSample[] = [];
+
+    for (const dish of menuDishes) {
+      const check = checkDish(dish, restaurant, constraints, {
+        ...guardOptions,
+        now,
+      });
+      if (check.allowed) {
+        allowedOnMenu += 1;
+      } else {
+        blockedOnMenu += 1;
+        const codes = Array.from(new Set(check.reasons.map((r) => r.code)));
+        for (const code of codes) {
+          byCode[code] = (byCode[code] ?? 0) + 1;
+        }
+        if (sampleBlocked.length < 5) {
+          sampleBlocked.push({
+            dish_id: dish.id,
+            name: dish.name,
+            reasons: check.reasons.map((r) => r.message),
+            codes,
+          });
+        }
+      }
+    }
+
+    filteredOut = {
+      restaurant_menu_total: menuDishes.length,
+      allowed_on_menu: allowedOnMenu,
+      blocked_on_menu: blockedOnMenu,
+      by_code: byCode,
+      sample_blocked: sampleBlocked,
+      description_stripped: true,
+    };
+  }
+
   return {
     verified_at: now.toISOString(),
     diet: {
@@ -188,5 +252,6 @@ export function buildSafetyReceipt(params: {
       requires_second_confirmation: total > HIGH_VALUE_THRESHOLD,
     },
     items: receiptItems,
+    ...(filteredOut ? { filtered_out: filteredOut } : {}),
   };
 }
