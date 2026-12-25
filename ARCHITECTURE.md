@@ -101,7 +101,7 @@ sequenceDiagram
   User->>UI: "order spicy veg under ₹300 in 30m, no peanuts"
   UI->>API: stream: true
   API->>Genie: parseMessageSignals (EN/Hinglish) + mergeConstraints
-  Note over Genie: Allergens accumulate; diet only tightens. place_order is EXCLUDED from LLM toolset.
+  Note over Genie: Allergens accumulate, diet only tightens, place_order excluded from LLM toolset
   Genie->>MCP: search_restaurants (constraints injected)
   MCP->>Guard: SAFE_RESTAURANT_COLUMNS + checkDish
   Guard->>DB: Query restaurants/dishes (no description)
@@ -109,7 +109,7 @@ sequenceDiagram
   Genie->>MCP: add_to_cart (dish_id, diet, allergens)
   MCP->>Guard: checkDish (open, city, diet, allergen)
   Genie->>MCP: preview_order (max_total, diet, allergens)
-  Note over Genie: Post-LLM auto-preview safety net runs if LLM mutated cart without preview_order.
+  Note over Genie: Post-LLM auto-preview runs if LLM mutated cart without preview_order
   MCP->>Guard: Re-check cart + build SafetyReceipt (filtered_out)
   Guard->>DB: Insert confirmations (10-min TTL, single-use)
   MCP-->>UI: SSE event: delta + done (Preview Card + Safety Receipt)
