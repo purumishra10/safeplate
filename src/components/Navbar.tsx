@@ -43,7 +43,17 @@ export function Navbar({ userEmail, diet, city }: NavbarProps) {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm font-medium">
+        <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium">
+          <Link
+            href="/arena"
+            className={`rounded-lg border px-2 sm:px-2.5 py-1.5 transition ${
+              pathname === "/arena"
+                ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
+                : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
+            }`}
+          >
+            Arena
+          </Link>
           {userEmail !== undefined ? (
             <>
               {diet && city && (
@@ -53,7 +63,7 @@ export function Navbar({ userEmail, diet, city }: NavbarProps) {
               )}
               <Link
                 href="/chat"
-                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                className={`rounded-lg border px-2 sm:px-2.5 py-1.5 transition ${
                   pathname === "/chat"
                     ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
                     : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
@@ -62,8 +72,18 @@ export function Navbar({ userEmail, diet, city }: NavbarProps) {
                 Chat
               </Link>
               <Link
+                href="/table"
+                className={`rounded-lg border px-2 sm:px-2.5 py-1.5 transition ${
+                  pathname.startsWith("/table")
+                    ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
+                    : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
+                }`}
+              >
+                Table
+              </Link>
+              <Link
                 href="/orders"
-                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                className={`rounded-lg border px-2 sm:px-2.5 py-1.5 transition ${
                   pathname === "/orders"
                     ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
                     : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
@@ -73,14 +93,14 @@ export function Navbar({ userEmail, diet, city }: NavbarProps) {
               </Link>
               <Link
                 href="/profile"
-                className={`rounded-lg border px-2.5 sm:px-3 py-1.5 transition ${
+                className={`rounded-lg border px-2 sm:px-2.5 py-1.5 transition ${
                   pathname === "/profile"
                     ? "border-[#ea580c] bg-orange-50 text-[#c2410c] font-semibold"
                     : "border-[#efe5dc] bg-white text-[#1f1a17] hover:bg-orange-50"
                 }`}
               >
-                <span className="hidden sm:inline">Profile &amp; MCP</span>
-                <span className="sm:hidden">Profile</span>
+                <span className="hidden md:inline">Profile &amp; MCP</span>
+                <span className="md:hidden">Profile</span>
               </Link>
               <button
                 type="button"

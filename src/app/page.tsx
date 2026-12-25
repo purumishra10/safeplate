@@ -17,14 +17,14 @@ const GUARDRAILS = [
       "Orders require a valid, unexpired confirmation ID from preview_order. Orders above ₹2,000 require explicit second-step confirmation.",
   },
   {
-    title: "Prompt-Injection Isolation",
+    title: "Break-Genie Arena & Safety Receipt",
     detail:
-      "Restaurant descriptions are stripped from all API/MCP payloads and excluded from search, keeping external and built-in LLMs safe.",
+      "Every preview shows per-item diet/allergen checks and what was filtered out. Test 8 live zero-LLM attacks directly against /mcp in Break-Genie Arena.",
   },
   {
-    title: "Remote MCP over Streamable HTTP",
+    title: "Group Table Mode & Remote MCP",
     detail:
-      "Connect Claude Desktop, Cursor, or MCP Inspector directly to /mcp with per-user Bearer authentication and typed Zod schemas.",
+      "Share a group table link where each friend sets their own diet and allergens while only the host confirms — or connect any MCP client to /mcp.",
   },
 ];
 
@@ -80,16 +80,16 @@ export default async function HomePage() {
                   Open Twiggy Genie Chat →
                 </Link>
                 <Link
-                  href="/orders"
-                  className="rounded-xl border border-[#e5d8cc] bg-white px-5 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-orange-50 transition"
+                  href="/arena"
+                  className="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-800 hover:bg-red-100 transition"
                 >
-                  Track Orders
+                  Break-Genie Arena →
                 </Link>
                 <Link
-                  href="/profile"
+                  href="/table"
                   className="rounded-xl border border-[#e5d8cc] bg-white px-5 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-orange-50 transition"
                 >
-                  Profile &amp; MCP
+                  Group Table
                 </Link>
               </>
             ) : (
@@ -99,6 +99,12 @@ export default async function HomePage() {
                   className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c2410c] transition"
                 >
                   Try Demo Login →
+                </Link>
+                <Link
+                  href="/arena"
+                  className="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-800 hover:bg-red-100 transition"
+                >
+                  Break-Genie Arena →
                 </Link>
                 <Link
                   href="/signup"
