@@ -272,7 +272,77 @@ export const llmUsage = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.day] })]
 );
 
+export const tableSessions = pgTable(
+  "table_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    code: text("code").notNull().unique(),
+    hostUserId: uuid("host_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    status: text("status").notNull().default("OPEN"),
+    highValuePromptedAt: timestamp("high_value_prompted_at", {
+      withTimezone: true,
+    }),
+    orderId: uuid("order_id").references(() => orders.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("table_sessions_host_idx").on(table.hostUserId),
+    check(
+      "table_sessions_status_check",
+      sql`${table.status} IN ('OPEN', 'ORDERED')`
+    ),
+  ]
+);
+
+export const tableItems = pgTable(
+  "table_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => tableSessions.id, { onDelete: "cascade" }),
+    dinerName: text("diner_name").notNull(),
+    dinerDiet: text("diner_diet").notNull(),
+    dinerAllergens: text("diner_allergens")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("table_items_session_idx").on(table.sessionId),
+    check(
+      "table_items_diet_check",
+      sql`${table.dinerDiet} IN ('veg', 'jain', 'eggetarian', 'nonveg')`
+    ),
+    check(
+      "table_items_quantity_check",
+      sql`${table.quantity} >= 1 AND ${table.quantity} <= 20`
+    ),
+  ]
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
+export type TableSessionRow = typeof tableSessions.$inferSelect;
+export type TableItemRow = typeof tableItems.$inferSelect;
