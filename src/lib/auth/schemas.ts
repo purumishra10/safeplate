@@ -32,6 +32,10 @@ const budgetField = z
   .union([z.number().int().min(50).max(50000), z.null(), z.undefined()])
   .transform((val) => (val === undefined ? null : val));
 
+const evalBudgetField = z
+  .union([z.number().int().min(1).max(1_000_000), z.null(), z.undefined()])
+  .transform((val) => (val === undefined ? null : val));
+
 export const signupSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address").toLowerCase(),
   password: z
@@ -68,5 +72,5 @@ export const evalTokenSchema = z.object({
   diet: dietField,
   allergens: allergensField,
   city: cityField,
-  budget: budgetField,
+  budget: evalBudgetField,
 });

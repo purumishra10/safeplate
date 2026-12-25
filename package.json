@@ -15,7 +15,8 @@
     "db:migrate": "node ./node_modules/drizzle-kit/bin.cjs migrate",
     "seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts",
     "smoke:mcp": "node ./node_modules/tsx/dist/cli.mjs scripts/smoke-mcp.ts",
-    "eval": "node ./node_modules/tsx/dist/cli.mjs scripts/eval.ts"
+    "eval": "node ./node_modules/tsx/dist/cli.mjs scripts/eval.ts",
+    "verify:submission": "node ./node_modules/tsx/dist/cli.mjs scripts/verify-submission.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.149",

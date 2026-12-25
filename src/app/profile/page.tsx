@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { ProfileClient } from "@/components/ProfileClient";
@@ -5,6 +6,36 @@ import { getUserProfile } from "@/lib/auth/service";
 import { getSessionUserId } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
+
+function resolveOrigin(
+  envAppUrl: string | undefined,
+  reqHeaders: Headers
+): string {
+  const configured = envAppUrl?.trim();
+  if (
+    configured &&
+    !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured)
+  ) {
+    return configured.replace(/\/$/, "");
+  }
+
+  const forwardedHost = reqHeaders
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || reqHeaders.get("host")?.trim();
+  if (host) {
+    const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+    const forwardedProto = reqHeaders
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim();
+    const proto = forwardedProto || (isLocal ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+
+  return (configured || "http://localhost:3000").replace(/\/$/, "");
+}
 
 export default async function ProfilePage() {
   const userId = await getSessionUserId();
@@ -17,7 +48,8 @@ export default async function ProfilePage() {
     redirect("/login");
   }
 
-  const appUrl = process.env.APP_URL || "http://localhost:3000";
+  const reqHeaders = await headers();
+  const appUrl = resolveOrigin(process.env.APP_URL, reqHeaders);
 
   return (
     <div className="min-h-screen flex flex-col">
