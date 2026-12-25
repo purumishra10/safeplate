@@ -10,6 +10,7 @@ import {
   type City,
   type Diet,
 } from "@/lib/domain/constants";
+import { DietMark } from "./BrandMarks";
 
 interface ProfileClientProps {
   initialProfile: UserProfileView;
@@ -23,9 +24,7 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
   const [allergens, setAllergens] = useState<string[]>(initialProfile.allergens);
   const [customAllergens, setCustomAllergens] = useState(
     initialProfile.allergens
-      .filter(
-        (a) => !(KNOWN_ALLERGENS as readonly string[]).includes(a)
-      )
+      .filter((a) => !(KNOWN_ALLERGENS as readonly string[]).includes(a))
       .join(", ")
   );
   const [budget, setBudget] = useState(
@@ -93,7 +92,7 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
       }
       setProfile(data.profile);
       setAllergens(data.profile.allergens);
-      setSaveMessage("Safety profile saved.");
+      setSaveMessage("Safety profile updated.");
     } catch {
       setSaveError("Network error while saving profile.");
     } finally {
@@ -169,12 +168,11 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
   );
 
   const inspectorSnippet = [
-    "# Launch MCP Inspector",
     "npx -y @modelcontextprotocol/inspector",
     "",
-    `# Transport: Streamable HTTP`,
-    `# URL:       ${mcpUrl}`,
-    `# Header:    Authorization: Bearer ${displayToken}`,
+    `Transport : Streamable HTTP`,
+    `URL       : ${mcpUrl}`,
+    `Header    : Authorization: Bearer ${displayToken}`,
   ].join("\n");
 
   const activeSnippet =
@@ -185,29 +183,36 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
         : inspectorSnippet;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-      <section className="lg:col-span-3 rounded-2xl border border-[#efe5dc] bg-white p-6 shadow-xs">
-        <div className="flex items-start justify-between gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section className="lg:col-span-7 rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] p-6 sm:p-7">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#d6cec0]">
           <div>
-            <h1 className="text-xl font-bold text-[#1f1a17]">
-              Safety & Delivery Profile
+            <p className="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#575049]">
+              Account Rules
+            </p>
+            <h1 className="text-2xl font-bold text-[#1c1917] mt-0.5">
+              Safety &amp; Delivery Profile
             </h1>
-            <p className="text-xs text-[#6b5e54] mt-0.5">
-              Signed in as {profile.email ?? "Anonymous Eval User"}
+            <p className="font-mono-num text-xs text-[#575049] mt-0.5">
+              {profile.email ?? "Anonymous Eval Account"}
             </p>
           </div>
-          <span className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 text-xs font-semibold capitalize">
+          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#b7cebd] bg-[#e4ede6] px-2.5 py-1 text-xs font-semibold text-[#1e5631] capitalize">
+            <DietMark
+              vegType={profile.diet}
+              jainFriendly={profile.diet === "jain"}
+            />
             {profile.diet}
           </span>
         </div>
 
         {saveMessage && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          <div className="mt-4 rounded-[3px] border border-[#b7cebd] bg-[#e4ede6] px-3.5 py-2.5 text-xs font-semibold text-[#1e5631]">
             {saveMessage}
           </div>
         )}
         {saveError && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+          <div className="mt-4 rounded-[3px] border border-[#d9b2b2] bg-[#f2e2e2] px-3.5 py-2.5 text-xs font-semibold text-[#9e2a2b]">
             {saveError}
           </div>
         )}
@@ -215,13 +220,13 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
         <form onSubmit={handleSave} className="mt-5 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[#1f1a17]">
-                Diet
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
+                Diet Rule
               </label>
               <select
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as Diet)}
-                className="mt-1.5 w-full rounded-xl border border-[#e5d8cc] bg-white px-3.5 py-2.5 text-sm"
+                className="mt-1.5 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2.5 text-sm text-[#1c1917]"
               >
                 {DIETS.map((d) => (
                   <option key={d} value={d}>
@@ -234,13 +239,13 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[#1f1a17]">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
                 City
               </label>
               <select
                 value={city}
                 onChange={(e) => handleCityChange(e.target.value as City)}
-                className="mt-1.5 w-full rounded-xl border border-[#e5d8cc] bg-white px-3.5 py-2.5 text-sm"
+                className="mt-1.5 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2.5 text-sm text-[#1c1917]"
               >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -252,10 +257,10 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
           </div>
 
           <div>
-            <span className="block text-sm font-medium text-[#1f1a17]">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
               Blocked Allergens
             </span>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {KNOWN_ALLERGENS.map((item) => {
                 const selected = allergens.includes(item);
                 return (
@@ -263,10 +268,10 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
                     key={item}
                     type="button"
                     onClick={() => toggleAllergen(item)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                    className={`rounded-[2px] border px-3 py-1.5 font-mono-num text-xs font-semibold uppercase transition-colors cursor-pointer ${
                       selected
-                        ? "bg-red-600 text-white border-red-600"
-                        : "bg-orange-50/50 text-[#1f1a17] border-[#e5d8cc] hover:bg-orange-100"
+                        ? "bg-[#9e2a2b] text-[#faf7f2] border-[#9e2a2b]"
+                        : "bg-[#f4efe6] text-[#1c1917] border-[#d6cec0] hover:bg-[#eae3d5]"
                     }`}
                   >
                     {item.replace("_", " ")}
@@ -279,13 +284,13 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
               value={customAllergens}
               onChange={(e) => setCustomAllergens(e.target.value)}
               placeholder="Extra allergens (comma-separated, e.g. fish, nuts)"
-              className="mt-2.5 w-full rounded-xl border border-[#e5d8cc] px-3.5 py-2 text-xs"
+              className="mt-2.5 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2 text-xs text-[#1c1917]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[#1f1a17]">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
                 Default Budget (₹)
               </label>
               <input
@@ -295,12 +300,12 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 placeholder="No default cap"
-                className="mt-1.5 w-full rounded-xl border border-[#e5d8cc] px-3.5 py-2.5 text-sm"
+                className="mt-1.5 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2.5 text-sm font-mono-num text-[#1c1917]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[#1f1a17]">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
                 Delivery Address
               </label>
               <input
@@ -308,14 +313,14 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
                 required
                 value={addressText}
                 onChange={(e) => setAddressText(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#e5d8cc] px-3.5 py-2.5 text-sm"
+                className="mt-1.5 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2.5 text-sm text-[#1c1917]"
               />
             </div>
           </div>
 
-          <p className="text-xs text-[#6b5e54]">
-            Coordinates used for ETA distance calculation:{" "}
-            <code className="rounded bg-orange-50 px-1.5 py-0.5 text-[#1f1a17]">
+          <p className="text-xs text-[#575049]">
+            ETA haversine anchor:{" "}
+            <code className="rounded-[2px] border border-[#d6cec0] bg-[#eae3d5] px-1.5 py-0.5 text-[#1c1917]">
               {profile.lat.toFixed(3)}, {profile.lng.toFixed(3)}
             </code>
           </p>
@@ -323,100 +328,114 @@ export function ProfileClient({ initialProfile, appUrl }: ProfileClientProps) {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#ea580c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c2410c] disabled:opacity-60 transition cursor-pointer"
+            className="rounded-[3px] border border-[#962d0d] bg-[#b83a14] px-5 py-2.5 text-sm font-semibold text-[#faf7f2] hover:bg-[#962d0d] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {saving ? "Saving..." : "Save Safety Profile"}
           </button>
         </form>
       </section>
 
-      <section className="lg:col-span-2 rounded-2xl border border-[#efe5dc] bg-white p-6 shadow-xs flex flex-col">
-        <h2 className="text-lg font-bold text-[#1f1a17]">
-          Connect an MCP Client
-        </h2>
-        <p className="mt-1 text-xs text-[#6b5e54] leading-relaxed">
-          Generate a per-user Bearer token to connect Claude Desktop, Cursor, or
-          MCP Inspector to{" "}
-          <code className="rounded bg-orange-50 px-1 py-0.5">/mcp</code>. Only a
-          SHA-256 hash is stored in Postgres.
-        </p>
+      {/* Remote MCP Configuration Sheet (Light architectural ledger, no dark terminal) */}
+      <section className="lg:col-span-5 rounded-[3px] border border-[#aca18f] bg-[#faf7f2] flex flex-col">
+        <div className="border-b border-[#d6cec0] bg-[#eae3d5] px-5 py-3.5">
+          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#575049]">
+            Streamable HTTP Endpoint
+          </p>
+          <h2 className="text-lg font-bold text-[#1c1917] mt-0.5">
+            Connect an MCP Client
+          </h2>
+        </div>
 
-        <button
-          type="button"
-          onClick={handleGenerateToken}
-          disabled={issuingToken}
-          className="mt-4 w-full rounded-xl bg-[#1f1a17] py-2.5 text-sm font-semibold text-white hover:bg-[#3a322d] disabled:opacity-60 transition cursor-pointer"
-        >
-          {issuingToken ? "Generating..." : "Generate MCP Bearer Token"}
-        </button>
-
-        {mcpToken && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-900">
-                Copy now (shown once)
-              </span>
-              <button
-                type="button"
-                onClick={() => copyText("token", mcpToken)}
-                className="text-xs font-semibold text-[#ea580c] hover:underline cursor-pointer"
-              >
-                {copiedField === "token" ? "Copied!" : "Copy token"}
-              </button>
-            </div>
-            <code className="mt-1.5 block break-all text-xs text-[#1f1a17]">
-              {mcpToken}
+        <div className="p-5 space-y-4">
+          <p className="text-xs text-[#575049] leading-relaxed">
+            Issue a scoped Bearer token for Claude Desktop, Cursor, or MCP
+            Inspector against{" "}
+            <code className="rounded-[2px] bg-[#eae3d5] px-1 py-0.5 text-[#1c1917]">
+              /mcp
             </code>
-            {mcpExpiresAt && (
-              <p className="mt-1.5 text-[11px] text-amber-800">
-                Valid until {new Date(mcpExpiresAt).toUTCString()}
-              </p>
-            )}
-          </div>
-        )}
+            . Only a SHA-256 hash is persisted in PostgreSQL.
+          </p>
 
-        <div className="mt-5 flex-1 flex flex-col">
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {(
-              [
-                { key: "http", label: "Cursor / HTTP" },
-                { key: "claude", label: "Claude Desktop" },
-                { key: "inspector", label: "MCP Inspector" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setClientTab(tab.key)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  clientTab === tab.key
-                    ? "bg-[#ea580c] text-white"
-                    : "bg-orange-50 text-[#6b5e54] hover:bg-orange-100"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <button
+            type="button"
+            onClick={handleGenerateToken}
+            disabled={issuingToken}
+            className="w-full rounded-[3px] border border-[#1c1917] bg-[#1c1917] py-2.5 text-xs font-semibold text-[#faf7f2] hover:bg-[#332e2a] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {issuingToken ? "Generating..." : "Issue New MCP Bearer Token"}
+          </button>
+
+          {mcpToken && (
+            <div className="rounded-[3px] border border-[#d8c396] bg-[#f2ead8] p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-num text-[11px] font-semibold uppercase text-[#855800]">
+                  Shown Once · Copy Now
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyText("token", mcpToken)}
+                  className="font-mono-num text-xs font-semibold text-[#b83a14] hover:underline cursor-pointer"
+                >
+                  {copiedField === "token" ? "Copied" : "Copy token"}
+                </button>
+              </div>
+              <code className="block break-all text-xs text-[#1c1917] bg-[#faf7f2] border border-[#d8c396] p-2 rounded-[2px]">
+                {mcpToken}
+              </code>
+              {mcpExpiresAt && (
+                <p className="font-mono-num text-[10px] text-[#575049]">
+                  Expires {new Date(mcpExpiresAt).toUTCString()}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div>
+            <div className="flex flex-wrap gap-1.5 mb-2.5">
+              {(
+                [
+                  { key: "http", label: "Cursor / HTTP" },
+                  { key: "claude", label: "Claude Desktop" },
+                  { key: "inspector", label: "Inspector" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setClientTab(tab.key)}
+                  className={`rounded-[2px] border px-2.5 py-1 font-mono-num text-[11px] font-semibold transition-colors cursor-pointer ${
+                    clientTab === tab.key
+                      ? "border-[#1c1917] bg-[#1c1917] text-[#faf7f2]"
+                      : "border-[#d6cec0] bg-[#f4efe6] text-[#575049] hover:text-[#1c1917]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-[3px] border border-[#d6cec0] bg-[#eae3d5]">
+              <div className="flex items-center justify-between border-b border-[#d6cec0] px-3 py-1.5">
+                <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#575049]">
+                  {clientTab === "http"
+                    ? "mcp.json"
+                    : clientTab === "claude"
+                      ? "claude_desktop_config.json"
+                      : "Inspector Settings"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyText("config", activeSnippet)}
+                  className="font-mono-num text-[11px] font-semibold text-[#b83a14] hover:underline cursor-pointer"
+                >
+                  {copiedField === "config" ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <pre className="overflow-x-auto p-3 text-[11px] text-[#1c1917] leading-relaxed">
+                {activeSnippet}
+              </pre>
+            </div>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#6b5e54]">
-              {clientTab === "http"
-                ? "Streamable HTTP Config"
-                : clientTab === "claude"
-                  ? "Claude Desktop (mcp-remote)"
-                  : "Inspector Connection"}
-            </span>
-            <button
-              type="button"
-              onClick={() => copyText("config", activeSnippet)}
-              className="text-xs font-semibold text-[#ea580c] hover:underline cursor-pointer"
-            >
-              {copiedField === "config" ? "Copied!" : "Copy"}
-            </button>
-          </div>
-          <pre className="mt-2 flex-1 overflow-x-auto rounded-xl bg-[#1f1a17] p-3.5 text-xs text-orange-100 leading-relaxed">
-            {activeSnippet}
-          </pre>
         </div>
       </section>
     </div>

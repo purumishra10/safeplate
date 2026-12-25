@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ProfileClient } from "@/components/ProfileClient";
 import { getUserProfile } from "@/lib/auth/service";
@@ -52,15 +53,16 @@ export default async function ProfilePage() {
   const appUrl = resolveOrigin(process.env.APP_URL, reqHeaders);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#f4efe6]">
       <Navbar
         userEmail={profile.email}
         diet={profile.diet}
         city={profile.city}
       />
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <ProfileClient initialProfile={profile} appUrl={appUrl} />
       </main>
+      <Footer />
     </div>
   );
 }
