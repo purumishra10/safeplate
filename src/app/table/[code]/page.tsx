@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { TableRoomClient } from "@/components/TableRoomClient";
 import { getUserProfile } from "@/lib/auth/service";
@@ -38,7 +39,7 @@ export default async function TableRoomPage({
     : "";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fffaf5]">
+    <div className="min-h-screen flex flex-col bg-[#f4efe6]">
       <Navbar
         userEmail={profile ? profile.email : undefined}
         diet={profile?.diet}
@@ -50,6 +51,7 @@ export default async function TableRoomPage({
           defaultDinerName={defaultName}
         />
       </main>
+      <Footer />
     </div>
   );
 }

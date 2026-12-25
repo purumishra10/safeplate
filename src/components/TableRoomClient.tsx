@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import {
-  DIETS,
-  KNOWN_ALLERGENS,
-  type Diet,
-} from "@/lib/domain/constants";
+import { DIETS, KNOWN_ALLERGENS, type Diet } from "@/lib/domain/constants";
 import type { TableSessionView } from "@/lib/domain/table";
+import { DietMark } from "./BrandMarks";
 import { OrderTimelineCard } from "./OrderTimelineCard";
+import { MenuRowSkeleton } from "./Skeleton";
 
 interface TableRoomClientProps {
   initialSession: TableSessionView;
@@ -157,7 +155,7 @@ export function TableRoomClient({
         setError(data?.error?.message || "Could not confirm group order.");
         return;
       }
-      setSuccessMsg("Group order placed! Live tracking active below.");
+      setSuccessMsg("Group order placed. Live status tracking is active below.");
       await refreshSession(diet, allergens);
     } catch {
       setError("Network error while confirming group order.");
@@ -171,34 +169,34 @@ export function TableRoomClient({
   return (
     <div className="space-y-5">
       {/* Header Bar */}
-      <section className="rounded-2xl border border-[#efe5dc] bg-white p-5 shadow-xs flex flex-wrap items-start justify-between gap-4">
+      <section className="rounded-[3px] border border-[#aca18f] bg-[#faf7f2] p-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-lg bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-xs font-extrabold text-[#c2410c]">
+          <div className="flex flex-wrap items-center gap-2 font-mono-num">
+            <code className="rounded-[2px] bg-[#eae3d5] border border-[#d6cec0] px-2.5 py-0.5 text-xs font-semibold text-[#1c1917]">
               TABLE {session.code}
             </code>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+              className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold uppercase ${
                 isOpen
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                  : "bg-zinc-100 text-zinc-700 border border-zinc-200"
+                  ? "bg-[#e4ede6] text-[#1e5631] border-[#b7cebd]"
+                  : "bg-[#eae3d5] text-[#575049] border-[#d6cec0]"
               }`}
             >
               {session.status}
             </span>
             {session.is_host && (
-              <span className="rounded-full bg-[#1f1a17] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                You are Host
+              <span className="rounded-[2px] bg-[#1c1917] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#faf7f2]">
+                Host Session
               </span>
             )}
           </div>
-          <h1 className="mt-2 text-xl sm:text-2xl font-extrabold text-[#1f1a17]">
+          <h1 className="mt-2 text-2xl font-bold text-[#1c1917]">
             {session.restaurant.name}
           </h1>
-          <p className="text-xs text-[#6b5e54]">
-            {session.restaurant.cuisine} · {session.restaurant.city} ·{" "}
-            {session.restaurant.rating.toFixed(1)}★ · Travel ~
-            {session.restaurant.travel_minutes} min
+          <p className="font-mono-num text-xs text-[#575049] mt-0.5">
+            {session.restaurant.cuisine} · {session.restaurant.city} · Rating{" "}
+            {session.restaurant.rating.toFixed(1)} · Travel{" "}
+            {session.restaurant.travel_minutes}m
           </p>
         </div>
 
@@ -206,14 +204,14 @@ export function TableRoomClient({
           <button
             type="button"
             onClick={() => void handleCopyLink()}
-            className="rounded-xl border border-[#e5d8cc] bg-[#fffaf5] px-4 py-2 text-xs font-semibold text-[#1f1a17] hover:bg-orange-50 transition cursor-pointer"
+            className="rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-4 py-2 text-xs font-semibold text-[#1c1917] hover:bg-[#eae3d5] transition-colors cursor-pointer"
           >
-            {copied ? "Link Copied! ✓" : "Copy Share Link"}
+            {copied ? "Share Link Copied" : "Copy Share Link"}
           </button>
           <button
             type="button"
             onClick={() => void refreshSession(diet, allergens)}
-            className="rounded-xl border border-[#e5d8cc] bg-white px-3 py-2 text-xs font-semibold text-[#6b5e54] hover:bg-orange-50 transition cursor-pointer"
+            className="rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] px-3 py-2 text-xs font-semibold text-[#575049] hover:bg-[#eae3d5] transition-colors cursor-pointer"
           >
             Refresh
           </button>
@@ -221,12 +219,12 @@ export function TableRoomClient({
       </section>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-800">
+        <div className="rounded-[3px] border border-[#d9b2b2] bg-[#f2e2e2] px-4 py-2.5 text-xs font-semibold text-[#9e2a2b]">
           {error}
         </div>
       )}
       {successMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
+        <div className="rounded-[3px] border border-[#b7cebd] bg-[#e4ede6] px-4 py-2.5 text-xs font-semibold text-[#1e5631]">
           {successMsg}
         </div>
       )}
@@ -235,14 +233,14 @@ export function TableRoomClient({
       {session.order && (
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-800">
-              Group Order Placed · Live Tracking
+            <h2 className="font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1e5631]">
+              Group Order Confirmed · Live Tracking
             </h2>
             <Link
               href="/orders"
-              className="text-xs font-semibold text-[#ea580c] hover:underline"
+              className="text-xs font-semibold text-[#b83a14] hover:underline"
             >
-              View in Orders →
+              Open Orders Ledger
             </Link>
           </div>
           <OrderTimelineCard initialOrder={session.order} />
@@ -253,21 +251,20 @@ export function TableRoomClient({
         {/* Left: Friend Profile Filter + Guarded Menu */}
         <div className="lg:col-span-2 space-y-4">
           {isOpen && (
-            <section className="rounded-2xl border border-[#efe5dc] bg-white p-5 shadow-xs space-y-4">
+            <section className="rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] p-5 space-y-4">
               <div>
-                <h2 className="text-sm font-bold text-[#1f1a17]">
-                  1. Your Personal Safety Profile (Per Diner)
+                <h2 className="text-base font-bold text-[#1c1917]">
+                  1. Your Personal Diner Profile
                 </h2>
-                <p className="text-xs text-[#6b5e54]">
-                  Every dish you pick is checked against <strong>your</strong>{" "}
-                  diet and allergens in backend code — even if the host has a
-                  different diet.
+                <p className="text-xs text-[#575049]">
+                  Every dish you add is validated against your own diet and
+                  allergen rules in backend code, independent of the host.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1f1a17]">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
                     Your Name
                   </label>
                   <input
@@ -276,17 +273,17 @@ export function TableRoomClient({
                     onChange={(e) => setDinerName(e.target.value)}
                     placeholder="e.g. Aarav"
                     maxLength={40}
-                    className="mt-1 w-full rounded-xl border border-[#e5d8cc] bg-[#fffaf5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3 py-2 text-sm text-[#1c1917]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1f1a17]">
-                    Your Diet
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
+                    Your Diet Rule
                   </label>
                   <select
                     value={diet}
                     onChange={(e) => handleDietChange(e.target.value as Diet)}
-                    className="mt-1 w-full rounded-xl border border-[#e5d8cc] bg-white px-3 py-2 text-sm capitalize"
+                    className="mt-1 w-full rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3 py-2 text-sm capitalize text-[#1c1917]"
                   >
                     {DIETS.map((d) => (
                       <option key={d} value={d}>
@@ -300,7 +297,7 @@ export function TableRoomClient({
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[#1f1a17]">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[#1c1917]">
                   Your Blocked Allergens
                 </span>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -311,10 +308,10 @@ export function TableRoomClient({
                         key={item}
                         type="button"
                         onClick={() => handleToggleAllergen(item)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold border transition cursor-pointer ${
+                        className={`rounded-[2px] border px-3 py-1 font-mono-num text-xs font-semibold uppercase transition-colors cursor-pointer ${
                           selected
-                            ? "bg-red-600 text-white border-red-600"
-                            : "bg-orange-50/50 text-[#1f1a17] border-[#e5d8cc] hover:bg-orange-100"
+                            ? "bg-[#9e2a2b] text-[#faf7f2] border-[#9e2a2b]"
+                            : "bg-[#f4efe6] text-[#1c1917] border-[#d6cec0] hover:bg-[#eae3d5]"
                         }`}
                       >
                         {item.replace("_", " ")}
@@ -327,148 +324,139 @@ export function TableRoomClient({
           )}
 
           {/* Menu List */}
-          <section className="rounded-2xl border border-[#efe5dc] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#1f1a17]">
+          <section className="rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[#d6cec0] pb-2.5">
+              <h2 className="text-base font-bold text-[#1c1917]">
                 {isOpen
-                  ? `2. Menu Checked for ${dinerName.trim() || "You"} (${diet})`
-                  : "Restaurant Menu (Table Locked)"}
+                  ? `2. Menu Verified for ${dinerName.trim() || "Current Diner"} (${diet})`
+                  : "Restaurant Menu (Locked)"}
               </h2>
               {loadingMenu && (
-                <span className="text-[11px] text-[#ea580c]">
-                  Re-checking guard...
+                <span className="font-mono-num text-[11px] text-[#b83a14]">
+                  Re-evaluating guard...
                 </span>
               )}
             </div>
 
-            <div className="divide-y divide-[#efe5dc]">
-              {session.menu.map((dish) => (
-                <div
-                  key={dish.id}
-                  className={`py-3 flex flex-wrap items-center justify-between gap-3 ${
-                    dish.allowed ? "" : "opacity-80"
-                  }`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-semibold text-[#1f1a17]">
-                        {dish.name}
-                      </p>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold capitalize ${
-                          dish.veg_type === "veg"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : dish.veg_type === "egg"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {dish.veg_type}
-                      </span>
-                      {dish.jain_friendly && (
-                        <span className="rounded bg-lime-100 px-1.5 py-0.5 text-[10px] font-semibold text-lime-800">
-                          Jain
+            {loadingMenu ? (
+              <MenuRowSkeleton rows={6} />
+            ) : (
+              <div className="divide-y divide-[#d6cec0]">
+                {session.menu.map((dish) => (
+                  <div
+                    key={dish.id}
+                    className={`py-3.5 flex flex-wrap items-center justify-between gap-3 ${
+                      dish.allowed ? "" : "opacity-80"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <DietMark
+                          vegType={dish.veg_type}
+                          jainFriendly={dish.jain_friendly}
+                          showLabel
+                        />
+                        <p className="text-sm font-semibold text-[#1c1917]">
+                          {dish.name}
+                        </p>
+                        <span className="font-mono-num rounded-[2px] border border-[#d6cec0] bg-[#eae3d5] px-1.5 py-0.5 text-[10px] text-[#575049]">
+                          SPICE {dish.spice_level}/5
                         </span>
-                      )}
-                      <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] text-orange-800">
-                        Spice {dish.spice_level}/5
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-[#6b5e54]">
-                      ₹{dish.price} · ETA {dish.eta_minutes}m
-                      {dish.allergens.length > 0
-                        ? ` · Allergens: ${dish.allergens.join(", ")}`
-                        : " · No listed allergens"}
-                    </p>
-                    {!dish.allowed && (
-                      <p className="mt-1 text-[11px] font-medium text-red-700">
-                        Blocked: {dish.blocked_reasons.join("; ")}
+                      </div>
+                      <p className="font-mono-num mt-1 text-[11px] text-[#575049]">
+                        ₹{dish.price} · ETA {dish.eta_minutes}m
+                        {dish.allergens.length > 0
+                          ? ` · tags: ${dish.allergens.join(", ")}`
+                          : " · tags: none"}
                       </p>
+                      {!dish.allowed && (
+                        <p className="mt-1 text-[11px] font-medium text-[#9e2a2b]">
+                          Blocked: {dish.blocked_reasons.join("; ")}
+                        </p>
+                      )}
+                    </div>
+
+                    {isOpen && (
+                      <button
+                        type="button"
+                        disabled={addingDishId !== null}
+                        onClick={() => void handleAddDish(dish.id, dish.name)}
+                        className={`rounded-[3px] border px-3.5 py-1.5 font-mono-num text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                          dish.allowed
+                            ? "border-[#962d0d] bg-[#b83a14] text-[#faf7f2] hover:bg-[#962d0d]"
+                            : "border-[#d9b2b2] bg-[#f2e2e2] text-[#9e2a2b] hover:bg-[#ebd3d3]"
+                        }`}
+                        title={
+                          dish.allowed
+                            ? "Add to group table"
+                            : "Click to verify backend guard rejection"
+                        }
+                      >
+                        {addingDishId === dish.id
+                          ? "Checking..."
+                          : dish.allowed
+                            ? "Add Item"
+                            : "Blocked"}
+                      </button>
                     )}
                   </div>
-
-                  {isOpen && (
-                    <button
-                      type="button"
-                      disabled={addingDishId !== null}
-                      onClick={() => void handleAddDish(dish.id, dish.name)}
-                      className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer shrink-0 ${
-                        dish.allowed
-                          ? "bg-[#ea580c] text-white hover:bg-[#c2410c]"
-                          : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                      }`}
-                      title={
-                        dish.allowed
-                          ? "Add to group table"
-                          : "Click to test backend guard block"
-                      }
-                    >
-                      {addingDishId === dish.id
-                        ? "Checking..."
-                        : dish.allowed
-                          ? "+ Add"
-                          : "Blocked"}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
 
         {/* Right Rail: Shared Table Cart & Host-Only Confirm */}
-        <aside className="rounded-2xl border border-[#efe5dc] bg-white p-5 shadow-xs flex flex-col gap-4 h-fit lg:sticky lg:top-20">
-          <div>
-            <h2 className="text-base font-extrabold text-[#1f1a17]">
-              Group Table ({session.item_count} item
-              {session.item_count === 1 ? "" : "s"})
+        <aside className="rounded-[3px] border border-[#aca18f] bg-[#faf7f2] p-5 flex flex-col gap-4 h-fit lg:sticky lg:top-20">
+          <div className="border-b border-[#d6cec0] pb-3">
+            <h2 className="text-lg font-bold text-[#1c1917]">
+              Group Ledger ({session.item_count})
             </h2>
-            <p className="text-xs text-[#6b5e54]">
-              Each item verified for the diner who picked it.
+            <p className="text-xs text-[#575049]">
+              Every item checked against its assigned diner.
             </p>
           </div>
 
           {session.items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#e5d8cc] bg-[#fffaf5] p-5 text-center text-xs text-[#6b5e54]">
-              No dishes added yet. Enter your name and add your safe pick!
+            <div className="rounded-[3px] border border-[#d6cec0] bg-[#f4efe6] p-5 text-center text-xs text-[#575049]">
+              No dishes added yet. Set your profile on the left and add a pick.
             </div>
           ) : (
             <ul className="space-y-2.5">
               {session.items.map((item) => (
                 <li
                   key={item.id}
-                  className={`rounded-xl border p-3 text-xs space-y-1 ${
+                  className={`rounded-[3px] border p-3 text-xs space-y-1 ${
                     item.safety_ok
-                      ? "border-[#efe5dc] bg-[#fffaf5]"
-                      : "border-red-300 bg-red-50"
+                      ? "border-[#d6cec0] bg-[#f4efe6]"
+                      : "border-[#d9b2b2] bg-[#f2e2e2]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-bold text-[#1f1a17]">
-                      {item.quantity}× {item.dish_name}
+                    <p className="font-semibold text-[#1c1917]">
+                      <span className="font-mono-num">{item.quantity}x</span>{" "}
+                      {item.dish_name}
                     </p>
-                    <span className="font-bold text-[#1f1a17] shrink-0">
+                    <span className="font-mono-num font-semibold text-[#1c1917] shrink-0">
                       ₹{item.line_total}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#6b5e54]">
+                  <p className="text-[11px] text-[#575049]">
                     For{" "}
-                    <strong className="text-[#1f1a17]">
+                    <strong className="text-[#1c1917]">
                       {item.diner_name}
                     </strong>{" "}
                     ({item.diner_diet}
                     {item.diner_allergens.length > 0
                       ? `, no ${item.diner_allergens.join(", ")}`
                       : ""}
-                    ){" "}
+                    ) ·{" "}
                     <span
-                      className={
-                        item.safety_ok
-                          ? "text-emerald-700 font-semibold"
-                          : "text-red-700 font-semibold"
-                      }
+                      className={`font-mono-num font-semibold ${
+                        item.safety_ok ? "text-[#1e5631]" : "text-[#9e2a2b]"
+                      }`}
                     >
-                      {item.safety_ok ? "· Guard ✓" : "· BLOCKED"}
+                      {item.safety_ok ? "GUARD PASSED" : "BLOCKED"}
                     </span>
                   </p>
                   {isOpen && (
@@ -476,7 +464,7 @@ export function TableRoomClient({
                       type="button"
                       disabled={removingItemId === item.id}
                       onClick={() => void handleRemoveItem(item.id)}
-                      className="text-[10px] font-semibold text-red-600 hover:underline cursor-pointer"
+                      className="font-mono-num text-[10px] font-semibold text-[#9e2a2b] hover:underline cursor-pointer"
                     >
                       {removingItemId === item.id ? "Removing..." : "Remove"}
                     </button>
@@ -487,22 +475,22 @@ export function TableRoomClient({
           )}
 
           {session.items.length > 0 && (
-            <div className="border-t border-[#efe5dc] pt-3 space-y-2">
+            <div className="border-t border-[#d6cec0] pt-3 space-y-2">
               {session.eta_minutes !== null && (
-                <div className="flex justify-between text-xs text-[#6b5e54]">
+                <div className="flex justify-between text-xs text-[#575049]">
                   <span>Estimated delivery</span>
-                  <span className="font-semibold text-[#1f1a17]">
-                    {session.eta_minutes} min
+                  <span className="font-mono-num font-semibold text-[#1c1917]">
+                    {session.eta_minutes}m
                   </span>
                 </div>
               )}
-              <div className="flex justify-between text-base font-extrabold text-[#1f1a17]">
+              <div className="flex justify-between text-base font-bold text-[#1c1917]">
                 <span>Group Total</span>
-                <span>₹{session.total}</span>
+                <span className="font-mono-num">₹{session.total}</span>
               </div>
               {session.needs_extra_confirmation && isOpen && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
-                  Total exceeds ₹2,000 — host must confirm twice.
+                <p className="rounded-[2px] border border-[#d8c396] bg-[#f2ead8] px-2.5 py-1.5 text-[11px] text-[#855800]">
+                  Order exceeds ₹2,000. Host must confirm twice.
                 </p>
               )}
             </div>
@@ -520,18 +508,18 @@ export function TableRoomClient({
                     !session.all_items_safe
                   }
                   onClick={() => void handleConfirmOrder()}
-                  className="w-full rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer"
+                  className="w-full rounded-[3px] border border-[#1e5631] bg-[#1e5631] py-3 text-xs font-semibold uppercase tracking-wider text-[#faf7f2] hover:bg-[#164225] disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {confirming
                     ? "Placing Group Order..."
                     : needsSecondConfirm
-                      ? `Confirm High-Value Order (2nd Step · ₹${session.total})`
+                      ? `Confirm High-Value Order (Step 2 · ₹${session.total})`
                       : `Confirm & Place Group Order (₹${session.total})`}
                 </button>
               ) : (
-                <div className="rounded-xl border border-[#efe5dc] bg-[#fffaf5] px-3.5 py-2.5 text-[11px] text-[#6b5e54]">
-                  <strong className="text-[#1f1a17]">Host-only checkout:</strong>{" "}
-                  Only the table host can confirm and place this group order.
+                <div className="rounded-[3px] border border-[#d6cec0] bg-[#f4efe6] px-3.5 py-2.5 text-[11px] text-[#575049]">
+                  <strong className="text-[#1c1917]">Host-only checkout:</strong>{" "}
+                  Only the table host account can confirm and place this order.
                 </div>
               )}
             </div>

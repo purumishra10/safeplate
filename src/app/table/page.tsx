@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { TableLobbyClient } from "@/components/TableLobbyClient";
 import { getUserProfile } from "@/lib/auth/service";
@@ -25,7 +26,7 @@ export default async function TableLobbyPage() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fffaf5]">
+    <div className="min-h-screen flex flex-col bg-[#f4efe6]">
       <Navbar
         userEmail={profile.email}
         diet={profile.diet}
@@ -38,6 +39,7 @@ export default async function TableLobbyPage() {
           initialTables={tables}
         />
       </main>
+      <Footer />
     </div>
   );
 }

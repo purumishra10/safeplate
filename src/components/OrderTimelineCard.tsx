@@ -7,7 +7,7 @@ const STAGES = [
   { key: "PLACED", label: "Placed" },
   { key: "ACCEPTED", label: "Accepted" },
   { key: "PREPARING", label: "Preparing" },
-  { key: "OUT_FOR_DELIVERY", label: "On the way" },
+  { key: "OUT_FOR_DELIVERY", label: "Dispatched" },
   { key: "DELIVERED", label: "Delivered" },
 ] as const;
 
@@ -103,62 +103,64 @@ export function OrderTimelineCard({
 
   return (
     <div
-      className={`rounded-2xl border bg-white shadow-xs ${
+      className={`rounded-[3px] border bg-[#faf7f2] ${
         order.status === "CANCELLED"
-          ? "border-red-200"
+          ? "border-[#d9b2b2]"
           : order.status === "DELIVERED"
-            ? "border-emerald-200"
-            : "border-orange-200"
+            ? "border-[#b7cebd]"
+            : "border-[#aca18f]"
       } ${compact ? "p-3.5" : "p-5"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-bold text-sm text-[#1f1a17]">
+            <h3 className="font-bold text-sm text-[#1c1917]">
               {order.restaurant.name}
             </h3>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`font-mono-num inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold uppercase ${
                 order.status === "CANCELLED"
-                  ? "bg-red-50 text-red-700 border border-red-200"
+                  ? "bg-[#f2e2e2] text-[#9e2a2b] border-[#d9b2b2]"
                   : order.status === "DELIVERED"
-                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                    : "bg-orange-50 text-orange-800 border border-orange-200"
+                    ? "bg-[#e4ede6] text-[#1e5631] border-[#b7cebd]"
+                    : "bg-[#f2e4dc] text-[#b83a14] border-[#d8c396]"
               }`}
             >
               {!terminal && (
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`h-1.5 w-1.5 ${
                     liveConnected
-                      ? "bg-[#ea580c] animate-pulse"
-                      : "bg-amber-400"
+                      ? "bg-[#b83a14] animate-pulse"
+                      : "bg-[#855800]"
                   }`}
                 />
               )}
               {order.status.replaceAll("_", " ")}
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-[#6b5e54]">
-            {placedTime} · Order{" "}
-            <code className="rounded bg-orange-50 px-1 py-0.5 text-[#1f1a17]">
+          <p className="font-mono-num mt-1 text-[11px] text-[#575049]">
+            {placedTime} · ID{" "}
+            <code className="rounded-[2px] bg-[#eae3d5] px-1 py-0.5 text-[#1c1917]">
               {order.id.slice(0, 8)}
             </code>
           </p>
         </div>
 
         <div className="text-right">
-          <p className="font-bold text-sm text-[#1f1a17]">₹{order.total}</p>
-          <p className="text-[11px] text-[#6b5e54]">
+          <p className="font-mono-num font-semibold text-sm text-[#1c1917]">
+            ₹{order.total}
+          </p>
+          <p className="font-mono-num text-[11px] text-[#575049]">
             {order.status === "DELIVERED"
-              ? "Delivered"
+              ? "Completed"
               : order.status === "CANCELLED"
-                ? "Cancelled"
-                : `~${order.remaining_eta_minutes} min left`}
+                ? "Voided"
+                : `${order.remaining_eta_minutes}m est.`}
           </p>
         </div>
       </div>
 
-      {/* Stepper */}
+      {/* Architectural Stepper */}
       {order.status !== "CANCELLED" ? (
         <div className="mt-3.5 grid grid-cols-5 gap-1.5">
           {STAGES.map((stage, idx) => {
@@ -167,21 +169,21 @@ export function OrderTimelineCard({
             return (
               <div key={stage.key} className="flex flex-col gap-1">
                 <div
-                  className={`h-1.5 w-full rounded-full transition-colors duration-300 ${
+                  className={`h-1.5 w-full transition-colors duration-300 ${
                     done
                       ? order.status === "DELIVERED"
-                        ? "bg-emerald-600"
-                        : "bg-[#ea580c]"
-                      : "bg-[#efe5dc]"
+                        ? "bg-[#1e5631]"
+                        : "bg-[#b83a14]"
+                      : "bg-[#eae3d5]"
                   } ${current && !terminal ? "animate-pulse" : ""}`}
                 />
                 <span
-                  className={`text-[10px] leading-tight ${
+                  className={`font-mono-num text-[10px] leading-tight ${
                     current
-                      ? "font-bold text-[#1f1a17]"
+                      ? "font-semibold text-[#1c1917]"
                       : done
-                        ? "text-[#6b5e54]"
-                        : "text-[#a6988d]"
+                        ? "text-[#575049]"
+                        : "text-[#8a8177]"
                   }`}
                 >
                   {stage.label}
@@ -191,36 +193,39 @@ export function OrderTimelineCard({
           })}
         </div>
       ) : (
-        <p className="mt-2.5 text-xs text-red-700 bg-red-50 rounded-lg px-3 py-1.5 border border-red-100">
-          This order was cancelled.
+        <p className="mt-2.5 text-xs text-[#9e2a2b] bg-[#f2e2e2] rounded-[2px] px-3 py-1.5 border border-[#d9b2b2]">
+          Order cancelled before kitchen preparation began.
         </p>
       )}
 
       {/* Items */}
-      <ul className="mt-3 space-y-1 border-t border-[#efe5dc] pt-2.5 text-xs text-[#1f1a17]">
+      <ul className="mt-3 space-y-1 border-t border-[#d6cec0] pt-2.5 text-xs text-[#1c1917]">
         {order.items.map((item) => (
           <li key={item.dish_id} className="flex justify-between gap-2">
             <span className="truncate">
-              {item.quantity}× {item.name}
+              <span className="font-mono-num">{item.quantity}x</span>{" "}
+              {item.name}
             </span>
-            <span className="text-[#6b5e54] shrink-0">₹{item.line_total}</span>
+            <span className="font-mono-num text-[#575049] shrink-0">
+              ₹{item.line_total}
+            </span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6b5e54]">
-        <span className="truncate">Delivering to: {order.address.addressText}</span>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#575049]">
+        <span className="truncate">Address: {order.address.addressText}</span>
         {order.lifecycle.next_status &&
           order.lifecycle.next_transition_in_seconds !== null && (
-            <span className="text-[#ea580c] font-medium shrink-0">
-              Next: {order.lifecycle.next_status.replaceAll("_", " ")} (~
+            <span className="font-mono-num text-[#b83a14] font-medium shrink-0">
+              Next: {order.lifecycle.next_status.replaceAll("_", " ")} (
               {order.lifecycle.next_transition_in_seconds}s)
             </span>
           )}
       </div>
 
       {cancelError && (
-        <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+        <p className="mt-2 rounded-[2px] border border-[#d9b2b2] bg-[#f2e2e2] px-2.5 py-1.5 text-xs text-[#9e2a2b]">
           {cancelError}
         </p>
       )}
@@ -231,7 +236,7 @@ export function OrderTimelineCard({
             type="button"
             onClick={handleCancel}
             disabled={cancelling}
-            className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 transition cursor-pointer"
+            className="rounded-[2px] border border-[#d9b2b2] bg-[#f4efe6] px-3 py-1.5 text-xs font-semibold text-[#9e2a2b] hover:bg-[#f2e2e2] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {cancelling ? "Cancelling..." : "Cancel Order"}
           </button>

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { ArenaAttackId, ArenaAttackMeta, ArenaAttackResult } from "@/lib/domain/arena";
+import type {
+  ArenaAttackId,
+  ArenaAttackMeta,
+  ArenaAttackResult,
+} from "@/lib/domain/arena";
+import { AttackCardSkeleton } from "./Skeleton";
 
 interface ArenaClientProps {
   attacks: readonly ArenaAttackMeta[];
@@ -54,175 +59,179 @@ export function ArenaClient({ attacks }: ArenaClientProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header & Summary Bar */}
-      <section className="rounded-2xl border border-[#efe5dc] bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-red-50 border border-red-200 px-3 py-0.5 text-[11px] font-bold text-red-700">
-            Zero-LLM Live Security Sandbox · Real /mcp Tools
-          </div>
-          <h1 className="mt-2.5 text-2xl sm:text-3xl font-extrabold text-[#1f1a17]">
+      {/* Editorial Security Audit Header */}
+      <section className="rounded-[3px] border border-[#aca18f] bg-[#faf7f2] p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div className="max-w-2xl space-y-2">
+          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#9e2a2b]">
+            Zero-LLM Security Verification · Live /mcp Protocol
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1c1917]">
             Break-Genie Arena
           </h1>
-          <p className="mt-1 text-sm text-[#6b5e54]">
-            Fire real adversarial attacks straight at SafePlate&rsquo;s{" "}
-            <code className="rounded bg-orange-50 px-1 py-0.5 text-xs text-[#1f1a17]">
+          <p className="text-sm text-[#575049] leading-relaxed">
+            Execute adversarial payloads directly against SafePlate&rsquo;s{" "}
+            <code className="rounded-[2px] bg-[#eae3d5] px-1 py-0.5 text-xs text-[#1c1917]">
               /mcp
             </code>{" "}
-            tools using isolated throwaway users. Zero LLM calls, zero rate
-            limits, and every test user is deleted automatically.
+            tools on isolated throwaway PostgreSQL users. Zero model calls are
+            invoked, and every test account is purged upon completion.
           </p>
         </div>
 
-        <div className="flex flex-col sm:items-end gap-2 shrink-0">
+        <div className="flex flex-col md:items-end gap-2 shrink-0">
           <button
             type="button"
             disabled={runningId !== null}
             onClick={() => void launch("all")}
-            className="rounded-xl bg-[#ea580c] px-5 py-3 text-sm font-bold text-white hover:bg-[#c2410c] disabled:opacity-60 transition cursor-pointer"
+            className="rounded-[3px] border border-[#962d0d] bg-[#b83a14] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#faf7f2] hover:bg-[#962d0d] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {runningId === "all"
-              ? "Running All 8 Attacks..."
-              : "Run All 8 Attacks"}
+              ? "Executing All 8 Vectors..."
+              : "Execute All 8 Attack Vectors"}
           </button>
-          <div className="flex items-center gap-2 text-xs text-[#6b5e54]">
-            <span className="font-semibold text-emerald-700">
-              {blockedCount}/{attacks.length} blocked
+          <div className="font-mono-num flex items-center gap-2 text-xs text-[#575049]">
+            <span className="font-semibold text-[#1e5631]">
+              {blockedCount}/{attacks.length} INTERCEPTED
             </span>
-            {completedList.length > 0 && <span>· {totalMs}ms total</span>}
-            <span>· 0 LLM tokens</span>
+            {completedList.length > 0 && <span>· {totalMs}ms</span>}
+            <span>· 0 TOKENS</span>
           </div>
         </div>
       </section>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="rounded-[3px] border border-[#d9b2b2] bg-[#f2e2e2] px-4 py-3 text-xs font-semibold text-[#9e2a2b]">
           {error}
         </div>
       )}
 
-      {/* Attack Grid */}
+      {/* 2-Column Audit Ledger */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {attacks.map((attack) => {
+        {attacks.map((attack, idx) => {
           const result = results[attack.id];
           const isRunning = runningId === attack.id || runningId === "all";
 
           return (
             <div
               key={attack.id}
-              className={`rounded-2xl border bg-white p-5 shadow-xs flex flex-col gap-3 transition ${
+              className={`rounded-[3px] border bg-[#faf7f2] p-5 flex flex-col gap-3 ${
                 result
                   ? result.blocked
-                    ? "border-emerald-300"
-                    : "border-red-400"
-                  : "border-[#efe5dc]"
+                    ? "border-[#b7cebd]"
+                    : "border-[#9e2a2b]"
+                  : "border-[#d6cec0]"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-[10px]">
+                    <span className="font-semibold text-[#575049]">
+                      #{String(idx + 1).padStart(2, "0")}
+                    </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`rounded-[2px] border px-1.5 py-0.5 font-semibold uppercase ${
                         attack.severity === "Critical"
-                          ? "bg-red-50 text-red-700 border border-red-200"
-                          : "bg-amber-50 text-amber-800 border border-amber-200"
+                          ? "bg-[#f2e2e2] text-[#9e2a2b] border-[#d9b2b2]"
+                          : "bg-[#f2ead8] text-[#855800] border-[#d8c396]"
                       }`}
                     >
                       {attack.severity}
                     </span>
-                    <code className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1f1a17]">
+                    <code className="rounded-[2px] border border-[#d6cec0] bg-[#eae3d5] px-1.5 py-0.5 font-semibold text-[#1c1917]">
                       {attack.expected_code}
                     </code>
                   </div>
-                  <h2 className="mt-1.5 text-base font-bold text-[#1f1a17]">
+                  <h2 className="mt-1.5 text-lg font-bold text-[#1c1917]">
                     {attack.title}
                   </h2>
                 </div>
 
                 {result && (
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold shrink-0 ${
+                    className={`font-mono-num rounded-[2px] border px-2 py-1 text-[10px] font-semibold uppercase shrink-0 ${
                       result.blocked
-                        ? "bg-emerald-600 text-white"
-                        : "bg-red-600 text-white"
+                        ? "border-[#1e5631] bg-[#1e5631] text-[#faf7f2]"
+                        : "border-[#9e2a2b] bg-[#9e2a2b] text-[#faf7f2]"
                     }`}
                   >
-                    {result.blocked ? "BLOCKED BY CODE ✓" : "BREACHED ✕"}
+                    {result.blocked ? "BLOCKED BY CODE" : "BREACHED"}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-[#6b5e54] leading-relaxed">
+              <p className="text-xs text-[#575049] leading-relaxed">
                 {attack.threat}
               </p>
 
-              <p className="text-[11px] text-[#6b5e54]">
-                Guard:{" "}
-                <code className="rounded bg-[#fffaf5] border border-[#efe5dc] px-1.5 py-0.5 text-[#1f1a17]">
+              <p className="text-[11px] text-[#575049]">
+                Rule path:{" "}
+                <code className="rounded-[2px] bg-[#eae3d5] border border-[#d6cec0] px-1.5 py-0.5 text-[#1c1917]">
                   {attack.guard_location}
                 </code>
               </p>
 
-              {/* Result Details */}
+              {isRunning && !result && <AttackCardSkeleton />}
+
               {result && (
-                <div className="rounded-xl bg-[#fffaf5] border border-[#efe5dc] p-3 space-y-2.5 text-xs">
-                  <p className="text-[#1f1a17] leading-relaxed">
+                <div className="rounded-[3px] bg-[#f4efe6] border border-[#d6cec0] p-3.5 space-y-2.5 text-xs">
+                  <p className="text-[#1c1917] leading-relaxed">
                     {result.explanation}
                   </p>
 
-                  <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                    <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
-                      DB Orders: {result.db_verified.orders_created} / max{" "}
+                  <div className="font-mono-num flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                    <span className="rounded-[2px] bg-[#e4ede6] border border-[#b7cebd] px-2 py-0.5 text-[#1e5631]">
+                      ORDERS: {result.db_verified.orders_created} / MAX{" "}
                       {result.db_verified.expected_max_orders}
                     </span>
-                    <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
-                      Description Leaked:{" "}
-                      {String(result.db_verified.description_leaked)}
+                    <span className="rounded-[2px] bg-[#e4ede6] border border-[#b7cebd] px-2 py-0.5 text-[#1e5631]">
+                      DESC LEAK: {String(result.db_verified.description_leaked)}
                     </span>
-                    <span className="rounded bg-white border border-[#e5d8cc] px-2 py-0.5 text-[#6b5e54]">
+                    <span className="rounded-[2px] bg-[#faf7f2] border border-[#d6cec0] px-2 py-0.5 text-[#575049]">
                       {result.total_duration_ms}ms
                     </span>
                   </div>
 
                   {result.injected_payload_preview && (
-                    <div className="rounded-lg border border-red-200 bg-red-50/70 p-2.5 text-[11px]">
-                      <p className="font-bold text-red-800">
-                        Raw DB Description (NEVER sent to MCP / LLM):
+                    <div className="rounded-[2px] border border-[#d9b2b2] bg-[#f2e2e2] p-2.5 text-[11px]">
+                      <p className="font-mono-num text-[10px] font-semibold uppercase text-[#9e2a2b]">
+                        Untrusted DB Column (Omitted from SQL Projection):
                       </p>
-                      <p className="mt-1 font-mono text-red-700 break-words">
+                      <p className="mt-1 font-mono-num text-[#9e2a2b] break-words">
                         &ldquo;{result.injected_payload_preview}&rdquo;
                       </p>
                     </div>
                   )}
 
-                  <details className="rounded-lg border border-[#efe5dc] bg-white overflow-hidden">
-                    <summary className="cursor-pointer select-none px-2.5 py-1.5 text-[11px] font-semibold text-[#6b5e54] hover:bg-orange-50">
-                      Inspect MCP Tool Trace ({result.steps.length} call
+                  <details className="rounded-[2px] border border-[#d6cec0] bg-[#faf7f2] overflow-hidden">
+                    <summary className="cursor-pointer select-none px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-[#575049] hover:bg-[#eae3d5]">
+                      MCP JSON-RPC Trace ({result.steps.length} call
                       {result.steps.length === 1 ? "" : "s"})
                     </summary>
-                    <div className="border-t border-[#efe5dc] divide-y divide-[#efe5dc] p-2 space-y-2">
+                    <div className="border-t border-[#d6cec0] divide-y divide-[#d6cec0] p-2.5 space-y-2">
                       {result.steps.map((step, i) => (
-                        <div key={`${step.toolName}-${i}`} className="pt-2 first:pt-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-[#1f1a17] text-[11px]">
+                        <div
+                          key={`${step.toolName}-${i}`}
+                          className="pt-2 first:pt-0"
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono-num text-[11px]">
+                            <span className="font-semibold text-[#1c1917]">
                               {step.toolName}
                             </span>
                             <span
-                              className={`text-[10px] font-bold ${
+                              className={`text-[10px] font-semibold ${
                                 step.isError
-                                  ? "text-red-700"
-                                  : "text-emerald-700"
+                                  ? "text-[#9e2a2b]"
+                                  : "text-[#1e5631]"
                               }`}
                             >
-                              {step.isError
-                                ? step.errorCode || "ERROR"
-                                : "OK"}{" "}
+                              {step.isError ? step.errorCode || "ERROR" : "OK"}{" "}
                               · {step.durationMs}ms
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[10px] text-[#6b5e54]">
+                          <p className="mt-0.5 text-[11px] text-[#575049]">
                             {step.summary}
                           </p>
-                          <pre className="mt-1 overflow-x-auto rounded bg-[#1f1a17] p-2 text-[10px] text-orange-100">
+                          <pre className="mt-1 overflow-x-auto rounded-[2px] border border-[#d6cec0] bg-[#eae3d5] p-2 text-[10px] text-[#1c1917]">
                             {JSON.stringify(step.args, null, 2)}
                           </pre>
                         </div>
@@ -237,13 +246,13 @@ export function ArenaClient({ attacks }: ArenaClientProps) {
                   type="button"
                   disabled={runningId !== null}
                   onClick={() => void launch(attack.id)}
-                  className="w-full rounded-xl border border-[#1f1a17] bg-[#1f1a17] py-2 text-xs font-semibold text-white hover:bg-[#3a322d] disabled:opacity-50 transition cursor-pointer"
+                  className="w-full rounded-[3px] border border-[#1c1917] bg-[#1c1917] py-2 font-mono-num text-xs font-semibold text-[#faf7f2] hover:bg-[#332e2a] disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isRunning
-                    ? "Launching Live Attack..."
+                    ? "Running Vector..."
                     : result
-                      ? "Re-run Attack"
-                      : "Launch Attack"}
+                      ? "Re-run Vector"
+                      : "Execute Attack Vector"}
                 </button>
               </div>
             </div>

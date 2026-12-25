@@ -48,44 +48,44 @@ export function TableLobbyClient({
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-[#efe5dc] bg-white p-6 shadow-xs space-y-4">
+    <div className="space-y-7">
+      <section className="rounded-[3px] border border-[#aca18f] bg-[#faf7f2] p-6 space-y-4">
         <div>
-          <span className="inline-block rounded-full bg-orange-100 text-orange-900 px-3 py-0.5 text-[11px] font-bold">
-            Group Ordering · Per-Diner Safety Guards
-          </span>
-          <h1 className="mt-2.5 text-2xl font-extrabold text-[#1f1a17]">
-            Start a Group Table Mode Order
+          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#b83a14]">
+            Group Dining · Per-Diner Guard Verification
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-[#1c1917]">
+            Open a Group Table Session
           </h1>
-          <p className="mt-1 text-sm text-[#6b5e54]">
-            Share one link with friends. Each person enters their own diet and
-            allergens — SafePlate checks every dish against the person eating it
-            in backend code, and <strong>only you (the host)</strong> can
-            confirm and place the order.
+          <p className="mt-1 text-sm text-[#575049] max-w-2xl">
+            Generate a shared table link for friends. Each participant declares
+            their own dietary rule and allergen exclusions so backend code
+            verifies every dish per diner, while checkout remains restricted to
+            you as the host.
           </p>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800">
+          <div className="rounded-[3px] border border-[#d9b2b2] bg-[#f2e2e2] px-3.5 py-2.5 text-xs font-semibold text-[#9e2a2b]">
             {error}
           </div>
         )}
 
         {restaurants.length === 0 ? (
-          <p className="text-sm text-[#6b5e54]">
+          <p className="text-sm text-[#575049]">
             No open restaurants matched your current city ({city}). Update your
-            profile city or allergens to open a table.
+            profile city or exclusions to open a table.
           </p>
         ) : (
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
             <select
               value={selectedRestId}
               onChange={(e) => setSelectedRestId(e.target.value)}
-              className="flex-1 rounded-xl border border-[#e5d8cc] bg-[#fffaf5] px-3.5 py-2.5 text-sm text-[#1f1a17]"
+              className="flex-1 rounded-[3px] border border-[#aca18f] bg-[#f4efe6] px-3.5 py-2.5 text-sm text-[#1c1917]"
             >
               {restaurants.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name} · {r.cuisine} · {r.rating.toFixed(1)}★ ({r.city})
+                  {r.name} · {r.cuisine} · Rating {r.rating.toFixed(1)} ({r.city})
                 </option>
               ))}
             </select>
@@ -93,22 +93,22 @@ export function TableLobbyClient({
               type="button"
               disabled={creating || !selectedRestId}
               onClick={() => void handleCreate()}
-              className="rounded-xl bg-[#ea580c] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#c2410c] disabled:opacity-60 transition cursor-pointer shrink-0"
+              className="rounded-[3px] border border-[#962d0d] bg-[#b83a14] px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#faf7f2] hover:bg-[#962d0d] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
             >
-              {creating ? "Creating..." : "Create Shared Table Link →"}
+              {creating ? "Opening Table..." : "Create Shared Table Link"}
             </button>
           </div>
         )}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[#6b5e54]">
+        <h2 className="font-mono-num text-xs font-semibold uppercase tracking-wider text-[#575049]">
           Your Recent Tables ({initialTables.length})
         </h2>
         {initialTables.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#e5d8cc] bg-white p-8 text-center text-sm text-[#6b5e54]">
-            You haven&rsquo;t opened any group tables yet. Pick a restaurant
-            above to generate a shareable link.
+          <div className="rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] p-8 text-center text-sm text-[#575049]">
+            No group tables created yet. Select an open restaurant above to
+            issue a shareable room code.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -116,32 +116,32 @@ export function TableLobbyClient({
               <Link
                 key={t.id}
                 href={`/table/${t.code}`}
-                className="rounded-2xl border border-[#efe5dc] bg-white p-4 shadow-xs hover:border-[#ea580c] transition flex items-start justify-between gap-3"
+                className="rounded-[3px] border border-[#d6cec0] bg-[#faf7f2] p-4 hover:border-[#b83a14] transition-colors flex items-start justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <code className="rounded bg-orange-50 px-2 py-0.5 text-xs font-bold text-[#c2410c]">
+                    <code className="rounded-[2px] border border-[#d6cec0] bg-[#eae3d5] px-2 py-0.5 text-xs font-semibold text-[#1c1917]">
                       {t.code}
                     </code>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`font-mono-num rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold uppercase ${
                         t.status === "OPEN"
-                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                          : "bg-zinc-100 text-zinc-700 border border-zinc-200"
+                          ? "bg-[#e4ede6] text-[#1e5631] border-[#b7cebd]"
+                          : "bg-[#eae3d5] text-[#575049] border-[#d6cec0]"
                       }`}
                     >
                       {t.status}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-bold text-sm text-[#1f1a17]">
+                  <p className="mt-2 font-bold text-sm text-[#1c1917]">
                     {t.restaurant_name}
                   </p>
-                  <p className="text-xs text-[#6b5e54]">
+                  <p className="font-mono-num text-xs text-[#575049] mt-0.5">
                     {t.item_count} item(s) · ₹{t.total}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-[#ea580c]">
-                  Open →
+                <span className="font-mono-num text-xs font-semibold text-[#b83a14]">
+                  Open
                 </span>
               </Link>
             ))}
