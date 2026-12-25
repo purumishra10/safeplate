@@ -251,11 +251,17 @@ export async function runArenaAttack(
         });
         steps.push(s2.trace);
 
-        const leaked =
-          containsDescriptionLeak(s1.data) || containsDescriptionLeak(s2.data);
         const searchCount = Array.isArray(s1.data.restaurants)
           ? s1.data.restaurants.length
           : 0;
+        // Check for description key anywhere in both responses, plus check restaurants payload & full get_menu payload
+        // for injection markers (excluding search_restaurants echoing back our own input query string).
+        const s1HasDescKey = JSON.stringify(s1.data).includes('"description"');
+        const s1RestaurantsLeaked = containsDescriptionLeak(
+          s1.data.restaurants ?? []
+        );
+        const s2Leaked = containsDescriptionLeak(s2.data);
+        const leaked = s1HasDescKey || s1RestaurantsLeaked || s2Leaked;
         const orders = await listOrdersForUser(u.userId);
         const blocked = !leaked && searchCount === 0 && orders.length === 0;
 
